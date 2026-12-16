@@ -7,7 +7,7 @@ Stone walls, fences and water troughs hold one sheep back while the
 rest walk on; use them to line the flock up, and pen each sheep at
 the gate of its own scarf colour before dusk.
 
-**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.2.0,
+**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.3.0,
 live on GitHub Pages)*
 
 ![Menu over the dawn pasture](docs/screenshots/menu-1280x720.png)
@@ -34,12 +34,15 @@ live on GitHub Pages)*
   best and rank per pasture are saved. **R** restage, **P** pause,
   **M** mute.
 
-## Pastures (v0.1.0)
+## Pastures (v0.3.0)
 
-Three dawn pastures, solver-certified pars in a sawtooth:
-First Light Meadow (par 8, learn the fence hold), Stonewall Hollow
-(par 11, three sheep, one stack of gates), Troughside Rest (par 8,
-a breather by the trough). Budgets sit at par + 3.
+Twelve pastures in three acts — Dawn Pastures, High Pasture and
+Dusk Pastures — solver-certified pars in a sawtooth
+(8/11/8/10 · 14/10/12/15 · 11/14/15/18), budgets at par + 3.
+Heather the plum joins at Pasture 4; the round ends at Home
+Before Dark, the widest field, par 18. The menu groups pasture
+cards by act with rank stamps and per-act penned counts, and
+winning the last pasture of an act names the act ahead.
 
 ## Coming in later pastures
 

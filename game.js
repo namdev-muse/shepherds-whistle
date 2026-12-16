@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.2.0 — 3D alpine flock puzzle (Three.js
+// The Shepherd's Whistle v0.3.0 — 3D alpine flock puzzle (Three.js
 // 0.160.0 pinned CDN import map, no build step). The sim lives in
 // physics.js (pure, solver-certified); this file owns rendering,
 // input, juice, audio and screens. One readable verb: whistle a
@@ -642,7 +642,16 @@ function refreshMenu() {
     ? "This morning's flock — the pasture waits on your first whistle."
     : `This morning's flock — ${totalScore} pts banked across the round.`;
   $('level-cards').innerHTML = '';
+  let lastAct = null;
   for (const l of LEVELS) {
+    if (l.act !== lastAct) {
+      lastAct = l.act;
+      const head = document.createElement('p');
+      head.className = 'act-heading';
+      const actDone = LEVELS.filter((x) => x.act === l.act && save.best[x.id]).length;
+      head.innerHTML = `<span>${l.act}</span><span class="act-count">${actDone}/4 penned</span>`;
+      $('level-cards').appendChild(head);
+    }
     const locked = !unlockAll && l.id > save.unlocked;
     const best = save.best[l.id];
     const btn = document.createElement('button');
@@ -653,7 +662,7 @@ function refreshMenu() {
       <span class="lc-name">Pasture ${l.id} — ${l.name}</span>
       <span class="lc-meta">${locked
         ? 'Locked — pen the previous pasture to open this gate'
-        : `${l.act} · ${l.sheep.length} sheep · par ${l.par} · budget ${l.budget}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
+        : `${l.sheep.length} sheep · par ${l.par} · budget ${l.budget}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
     btn.addEventListener('click', () => { audio(); startLevel(l.id); });
     $('level-cards').appendChild(btn);
   }
@@ -794,7 +803,10 @@ function onWin() {
   $('complete-text').textContent =
     `Every sheep penned in ${state.whistles} whistles (par ${level.par}) for ${score} pts. `
     + `${spare} spare whistle${spare === 1 ? '' : 's'} banked as hay — the barn holds ${save.hay}.`
-    + (next ? '' : ' That was the last pasture on this morning\'s round — whistle it again for a cleaner line.');
+    + (next && next.act !== level.act
+      ? ` The ${level.act} are done — ${next.act} lie ahead.`
+      : next ? ''
+      : ' That was Home Before Dark, the last pasture of the round — the whole flock is home. Whistle it again for a cleaner line.');
   $('btn-next').textContent = next ? `Next pasture — ${next.name}` : 'Back to the pasture gate';
   showScreen('complete');
 }

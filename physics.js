@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.2.0 — pure deterministic simulation.
+// The Shepherd's Whistle v0.3.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random in the sim. The exact BFS
 // solver searches over sheep positions (plus dog/wolf patrol phase)
 // by applying applyWhistle itself, so every par is certified by the
@@ -36,7 +36,7 @@
 // or pin it in the wolf's path, waiting out either patrol costs the
 // whistles hay prices, and a dog-call opens a held crossing.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const DIRS = {
   N: { dx: 0, dy: -1, name: 'north' },
@@ -63,11 +63,16 @@ const cell = (x, y) => ({ x, y });
 // numbers below are the certified values, budget = par + 3.
 // Sawtooth: 8 (teach) -> 11 (spike) -> 8 (rest) -> 10 (Heather
 // the plum joins, four sheep) -> 14 (stonewall maze spike) -> 10
-// (trough rest). M2 layouts design-searched against the solver:
-// blockers load-bearing in the optimal line (bare-board par is
-// lower), >=3 whistle directions, random bot 0/2000, degenerate
-// bots fail. Lines: P4 NEESEEEENE, P5 EENESENEEEESSE,
-// P6 NEENEEEESE.
+// (trough rest) -> 12 (long traverse) -> 15 (high fold) -> 11
+// (dusk rest) -> 14 (evening troughs) -> 15 (last light) -> 18
+// (home before dark, climax). Acts: Dawn P1-4, High Pasture
+// P5-8, Dusk P9-12. M2/M3 layouts design-searched against the
+// solver: blockers load-bearing in the optimal line (bare-board
+// par is lower), >=3 whistle directions, random bot 0/2000+,
+// degenerate bots fail. Lines: P4 NEESEEEENE, P5 EENESENEEEESSE,
+// P6 NEENEEEESE, P7 EENEENEESEEE, P8 EENNESEEEESESSE,
+// P9 EENEENEESSE, P10 EEENESEEEENNEN, P11 EESSEENNENEEESS,
+// P12 NNESENNESEEEEEESSE.
 export const LEVELS = [
   {
     id: 1, name: 'First Light Meadow', act: 'Dawn Pastures',
@@ -128,6 +133,66 @@ export const LEVELS = [
     fences: [cell(5, 5), cell(3, 4)],
     troughs: [cell(4, 5), cell(3, 2)],
     hint: 'A quieter field of troughs. Let the water hold Clover and Bramble in turn while Heather and Mist slip past — rest, but keep the flock in order.',
+  },
+  {
+    id: 7, name: 'The Long Traverse', act: 'High Pasture',
+    w: 9, h: 6, par: 12, budget: 15,
+    sheep: [sheep('rust', 0, 3), sheep('slate', 2, 1), sheep('mustard', 1, 4), sheep('plum', 2, 2)],
+    pens: [pen('rust', 8, 3), pen('slate', 8, 0), pen('mustard', 8, 4), pen('plum', 8, 1)],
+    walls: [cell(4, 5), cell(1, 2)],
+    fences: [cell(5, 1), cell(3, 3)],
+    troughs: [cell(2, 5), cell(6, 2)],
+    hint: 'The high pasture stretches wide. Fences and troughs hold one sheep while the rest traverse — sort the rows early, then run east in one clean line.',
+  },
+  {
+    id: 8, name: 'The High Fold', act: 'High Pasture',
+    w: 9, h: 7, par: 15, budget: 18,
+    sheep: [sheep('rust', 0, 4), sheep('slate', 1, 5), sheep('mustard', 2, 1), sheep('plum', 0, 0)],
+    pens: [pen('rust', 8, 3), pen('slate', 8, 4), pen('mustard', 8, 5), pen('plum', 8, 1)],
+    walls: [cell(1, 1), cell(3, 6)],
+    fences: [cell(4, 1), cell(3, 1)],
+    troughs: [cell(3, 4), cell(3, 5), cell(6, 4)],
+    hint: 'Walls and fences crowd the fold. Heather and Clover start high, Bramble and Mist low — cross the flock over itself without wasting a whistle.',
+  },
+  {
+    id: 9, name: 'Dusk Comes Early', act: 'Dusk Pastures',
+    w: 8, h: 6, par: 11, budget: 14,
+    sheep: [sheep('rust', 2, 2), sheep('slate', 1, 3), sheep('mustard', 0, 0), sheep('plum', 2, 4)],
+    pens: [pen('rust', 7, 0), pen('slate', 7, 2), pen('mustard', 7, 1), pen('plum', 7, 4)],
+    walls: [cell(3, 5)],
+    fences: [cell(3, 3), cell(3, 1)],
+    troughs: [cell(5, 2)],
+    hint: 'The light is going. A shorter field to rest in: two fences split the flock — let them hold Mist and Heather while Bramble and Clover climb.',
+  },
+  {
+    id: 10, name: 'The Evening Troughs', act: 'Dusk Pastures',
+    w: 9, h: 7, par: 14, budget: 17,
+    sheep: [sheep('rust', 1, 6), sheep('slate', 0, 6), sheep('mustard', 2, 3), sheep('plum', 1, 2)],
+    pens: [pen('rust', 8, 6), pen('slate', 8, 3), pen('mustard', 8, 0), pen('plum', 8, 1)],
+    walls: [cell(6, 1)],
+    fences: [cell(7, 3)],
+    troughs: [cell(3, 3), cell(5, 0), cell(2, 5), cell(4, 5), cell(5, 3)],
+    hint: 'Five troughs glint in the evening. Bramble and Mist start together at the bottom; the water will separate them if you let it.',
+  },
+  {
+    id: 11, name: 'Last Light Hollow', act: 'Dusk Pastures',
+    w: 9, h: 7, par: 15, budget: 18,
+    sheep: [sheep('rust', 0, 3), sheep('slate', 2, 4), sheep('mustard', 0, 2), sheep('plum', 2, 0)],
+    pens: [pen('rust', 8, 6), pen('slate', 8, 3), pen('mustard', 8, 2), pen('plum', 8, 1)],
+    walls: [cell(5, 3), cell(1, 1), cell(7, 6), cell(7, 5)],
+    fences: [cell(5, 1), cell(2, 1), cell(5, 0)],
+    troughs: [cell(3, 3)],
+    hint: 'Stone walls guard the hollow gates. Clover and Heather pen high, Bramble low — send the flock south first, then bring them home in pieces.',
+  },
+  {
+    id: 12, name: 'Home Before Dark', act: 'Dusk Pastures',
+    w: 10, h: 7, par: 18, budget: 21,
+    sheep: [sheep('rust', 1, 0), sheep('slate', 1, 4), sheep('mustard', 2, 5), sheep('plum', 1, 3)],
+    pens: [pen('rust', 9, 3), pen('slate', 9, 4), pen('mustard', 9, 6), pen('plum', 9, 0)],
+    walls: [cell(4, 1)],
+    fences: [cell(5, 5), cell(2, 4), cell(3, 6), cell(2, 3)],
+    troughs: [cell(4, 6), cell(2, 0)],
+    hint: 'The last pasture of the round, and the widest. Every fence and trough matters now — pen the whole flock before dark, shepherd.',
   },
 ];
 

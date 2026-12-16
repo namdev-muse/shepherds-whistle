@@ -283,10 +283,18 @@ body {
 .sys-dog { background: #8a6238; } .sys-wolf { background: #5b6670; } .sys-hay { background: #e3b94e; }
 .menu-ornament { color: var(--sage); letter-spacing: 0.4em; margin-top: 10px; }
 .menu-label { font-weight: bold; font-size: 16px; margin-bottom: 9px; letter-spacing: 0.03em; }
-.level-cards { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.level-cards { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;
+  max-height: min(52vh, 520px); overflow-y: auto; padding-right: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--pine-dark) transparent; }
+.act-heading { display: flex; justify-content: space-between; align-items: baseline;
+  margin: 8px 2px 1px; font-size: 13px; font-weight: bold; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #ffd98a; }
+.act-heading:first-child { margin-top: 0; }
+.act-heading .act-count { font-size: 11.5px; letter-spacing: 0.04em; text-transform: none;
+  color: var(--cream-dim); font-weight: normal; font-style: italic; }
 .level-card {
   font: inherit; text-align: left; cursor: pointer; color: var(--cream);
-  padding: 8px 14px; border-radius: 13px; border: 3px solid var(--pine-dark);
+  padding: 6px 14px; border-radius: 13px; border: 3px solid var(--pine-dark);
   background:
     repeating-linear-gradient(93deg, rgba(255,240,210,0.05) 0 3px, transparent 3px 9px),
     linear-gradient(165deg, rgba(125,155,94,0.55), rgba(85,112,60,0.65));
