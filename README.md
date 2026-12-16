@@ -7,8 +7,8 @@ Stone walls, fences and water troughs hold one sheep back while the
 rest walk on; use them to line the flock up, and pen each sheep at
 the gate of its own scarf colour before dusk.
 
-**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(live
-from the first milestone deploy; v0.1.0 is built and tested locally)*
+**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.2.0,
+live on GitHub Pages)*
 
 ![Menu over the dawn pasture](docs/screenshots/menu-1280x720.png)
 ![Whistling the flock across First Light Meadow](docs/screenshots/gameplay-1280x720.png)
@@ -22,7 +22,8 @@ from the first milestone deploy; v0.1.0 is built and tested locally)*
   stays, and the refusal is named. Held sheep are how you separate
   the flock — the whole puzzle is lining everyone up at once.
 - Each sheep pens only at the **gate of its own scarf colour**
-  (Bramble the rust-red, Mist the slate-blue, Clover the mustard).
+  (Bramble the rust-red, Mist the slate-blue, Clover the mustard,
+  and Heather the plum from the fourth pasture).
   Whistle a sheep at a wrong-colour gate and it balks and stays,
   whistle spent. Penned sheep stay penned; sheep also bump into
   each other and stay.

@@ -1,6 +1,6 @@
 {
   "name": "shepherds-whistle",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The Shepherd's Whistle — a 3D alpine pasture flock puzzle. Whistle a direction and every sheep steps together; pen each sheep at its matching-colour gate before dusk.",
   "type": "module",
   "private": true,

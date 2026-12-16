@@ -1,4 +1,4 @@
-/* The Shepherd's Whistle v0.1.0 — custom-authored UI kit.
+/* The Shepherd's Whistle v0.2.0 — custom-authored UI kit.
    Identity: carved wooden signposts and pasture gates. Warm pine
    planks with visible grain lines, cream painted lettering,
    terracotta gate paint, sage grass accents, chunky rounded serif
@@ -282,11 +282,11 @@ body {
 .sys-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; align-self: center; border: 2px solid var(--cream); }
 .sys-dog { background: #8a6238; } .sys-wolf { background: #5b6670; } .sys-hay { background: #e3b94e; }
 .menu-ornament { color: var(--sage); letter-spacing: 0.4em; margin-top: 10px; }
-.menu-label { font-weight: bold; font-size: 16px; margin-bottom: 12px; letter-spacing: 0.03em; }
-.level-cards { display: flex; flex-direction: column; gap: 11px; margin-bottom: 16px; }
+.menu-label { font-weight: bold; font-size: 16px; margin-bottom: 9px; letter-spacing: 0.03em; }
+.level-cards { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
 .level-card {
   font: inherit; text-align: left; cursor: pointer; color: var(--cream);
-  padding: 13px 17px; border-radius: 13px; border: 3px solid var(--pine-dark);
+  padding: 8px 14px; border-radius: 13px; border: 3px solid var(--pine-dark);
   background:
     repeating-linear-gradient(93deg, rgba(255,240,210,0.05) 0 3px, transparent 3px 9px),
     linear-gradient(165deg, rgba(125,155,94,0.55), rgba(85,112,60,0.65));
@@ -295,9 +295,9 @@ body {
 }
 .level-card:hover:not(:disabled) { transform: translateX(5px); filter: brightness(1.14); }
 .level-card:disabled { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.4); }
-.level-card .lc-name { display: block; font-size: 18px; font-weight: bold; }
-.level-card .lc-meta { display: block; font-size: 13.5px; color: var(--cream-dim); margin-top: 3px; }
-.level-card .lc-rank { float: right; font-size: 26px; font-weight: bold; color: #ffd98a; }
+.level-card .lc-name { display: block; font-size: 15.5px; font-weight: bold; }
+.level-card .lc-meta { display: block; font-size: 12.5px; color: var(--cream-dim); margin-top: 2px; }
+.level-card .lc-rank { float: right; font-size: 22px; font-weight: bold; color: #ffd98a; }
 .menu-row { display: flex; gap: 10px; }
 .menu-row .btn { margin: 0; font-size: 14.5px; padding: 11px 8px; }
 .menu-foot { font-size: 13px; font-style: italic; color: var(--cream-dim); margin-top: 14px; text-align: center; }

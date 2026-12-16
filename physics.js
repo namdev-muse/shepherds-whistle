@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.1.0 — pure deterministic simulation.
+// The Shepherd's Whistle v0.2.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random in the sim. The exact BFS
 // solver searches over sheep positions (plus dog/wolf patrol phase)
 // by applying applyWhistle itself, so every par is certified by the
@@ -36,7 +36,7 @@
 // or pin it in the wolf's path, waiting out either patrol costs the
 // whistles hay prices, and a dog-call opens a held crossing.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const DIRS = {
   N: { dx: 0, dy: -1, name: 'north' },
@@ -61,7 +61,13 @@ const cell = (x, y) => ({ x, y });
 
 // Pastures. Pars are solver-certified in tests (smoke + bot); the
 // numbers below are the certified values, budget = par + 3.
-// Sawtooth: 8 (teach) -> 11 (spike) -> 8 (rest beat).
+// Sawtooth: 8 (teach) -> 11 (spike) -> 8 (rest) -> 10 (Heather
+// the plum joins, four sheep) -> 14 (stonewall maze spike) -> 10
+// (trough rest). M2 layouts design-searched against the solver:
+// blockers load-bearing in the optimal line (bare-board par is
+// lower), >=3 whistle directions, random bot 0/2000, degenerate
+// bots fail. Lines: P4 NEESEEEENE, P5 EENESENEEEESSE,
+// P6 NEENEEEESE.
 export const LEVELS = [
   {
     id: 1, name: 'First Light Meadow', act: 'Dawn Pastures',
@@ -92,6 +98,36 @@ export const LEVELS = [
     fences: [cell(1, 0)],
     troughs: [cell(3, 4)],
     hint: 'A breather by the trough. Sheep will not step into the water \u2014 let the trough hold Bramble while Mist and Clover walk past.',
+  },
+  {
+    id: 4, name: 'Heather Joins the Flock', act: 'Dawn Pastures',
+    w: 8, h: 6, par: 10, budget: 13,
+    sheep: [sheep('rust', 2, 4), sheep('slate', 0, 3), sheep('mustard', 1, 5), sheep('plum', 0, 1)],
+    pens: [pen('rust', 7, 3), pen('slate', 7, 2), pen('mustard', 7, 5), pen('plum', 7, 0)],
+    walls: [cell(3, 2)],
+    fences: [cell(2, 1), cell(4, 4)],
+    troughs: [cell(5, 4)],
+    hint: 'Heather the plum joins the flock — four sheep, one whistle. The fence can hold her back while the others climb; line all four up before the final east run.',
+  },
+  {
+    id: 5, name: 'The Stonewall Maze', act: 'High Pasture',
+    w: 9, h: 6, par: 14, budget: 17,
+    sheep: [sheep('rust', 1, 5), sheep('slate', 0, 0), sheep('mustard', 0, 4), sheep('plum', 3, 2)],
+    pens: [pen('rust', 8, 4), pen('slate', 8, 3), pen('mustard', 8, 5), pen('plum', 8, 0)],
+    walls: [cell(6, 5), cell(5, 0), cell(6, 2)],
+    fences: [cell(2, 3), cell(4, 5)],
+    troughs: [cell(4, 0)],
+    hint: 'Up into the high pasture, where the old stone walls cross the field. No single run pens everyone — hold sheep against walls and troughs, then turn the flock home in pieces.',
+  },
+  {
+    id: 6, name: 'Troughs at Rest', act: 'High Pasture',
+    w: 8, h: 6, par: 10, budget: 13,
+    sheep: [sheep('rust', 1, 4), sheep('slate', 1, 0), sheep('mustard', 2, 3), sheep('plum', 0, 1)],
+    pens: [pen('rust', 7, 3), pen('slate', 7, 0), pen('mustard', 7, 2), pen('plum', 7, 1)],
+    walls: [cell(5, 2)],
+    fences: [cell(5, 5), cell(3, 4)],
+    troughs: [cell(4, 5), cell(3, 2)],
+    hint: 'A quieter field of troughs. Let the water hold Clover and Bramble in turn while Heather and Mist slip past — rest, but keep the flock in order.',
   },
 ];
 

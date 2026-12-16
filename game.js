@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.1.0 — 3D alpine flock puzzle (Three.js
+// The Shepherd's Whistle v0.2.0 — 3D alpine flock puzzle (Three.js
 // 0.160.0 pinned CDN import map, no build step). The sim lives in
 // physics.js (pure, solver-certified); this file owns rendering,
 // input, juice, audio and screens. One readable verb: whistle a
@@ -653,7 +653,7 @@ function refreshMenu() {
       <span class="lc-name">Pasture ${l.id} — ${l.name}</span>
       <span class="lc-meta">${locked
         ? 'Locked — pen the previous pasture to open this gate'
-        : `${l.sheep.length} sheep · par ${l.par} whistles · budget ${l.budget}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
+        : `${l.act} · ${l.sheep.length} sheep · par ${l.par} · budget ${l.budget}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
     btn.addEventListener('click', () => { audio(); startLevel(l.id); });
     $('level-cards').appendChild(btn);
   }
