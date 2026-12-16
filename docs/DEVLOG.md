@@ -1,5 +1,26 @@
 # Devlog — The Shepherd's Whistle
 
+## v0.4.0 — M4 depth systems bound (2026-12-17)
+
+The sealed systems stir awake. The sheepdog patrols from Pasture 7
+(The Long Traverse, par 12→14) and again at P9; the wolf prowls
+from Pasture 8 (The High Fold, 15→16) and P10; both work P11
+(Last Light Hollow, 15→17) and P12 (Home Before Dark, 18→20).
+New sawtooth 8/11/8/10/14/10/14/16/12/15/17/20, budgets par+3.
+Patrol placements design-searched against the solver: removing
+either system lowers par on every system pasture (ablation gates
+in smoke), the dog's pressure holds sheep on every optimal dog
+line, and no optimal line needs a wolf-scare — the wolf is a
+timing cost, not a punishment. Hay rescues are live on the
+pasture-card signpost chips (2 = dog-call to heel, 3 = one more
+whistle; spent hay persists, restage does not refund), and tests
+prove both rescues convert real outcomes. Dog and wolf are
+authored 3D models with paw/scent path markers, the dog's
+pressure cross worn into the earth, and a pulsing red ring on the
+wolf's cell. Certification moved to an admissible-heuristic A*
+over the same rules (exact BFS cross-checks where feasible) —
+patrol phase made BFS explode on the big boards.
+
 ## v0.3.0 — M3 full round structure (2026-12-17)
 
 The round is complete: twelve pastures in three acts (Dawn
