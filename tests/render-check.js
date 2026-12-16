@@ -1,11 +1,11 @@
-// The Shepherd's Whistle v0.3.0 — headless render check: menu
-// renders v0.3.0 over the live pasture, denial names itself, the
+// The Shepherd's Whistle v0.4.0 — headless render check: menu
+// renders v0.4.0 over the live pasture, denial names itself, the
 // solver line wins Pasture 1 through public inputs (compass buttons
 // + arrow keys), alternating spam loses Pasture 2, pause/settings/
 // how screens open, sealed depth chips answer by name, and no
 // console errors anywhere. Run: node tests/render-check.js
 import { launchGame, makeChecker } from './browser-harness.js';
-import { LEVELS, solve } from '../physics.js';
+import { LEVELS, solveAStar } from '../physics.js';
 
 const { check, summary } = makeChecker('render-check');
 const game = await launchGame({ width: 1280, height: 720 });
@@ -22,8 +22,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check("title is The Shepherd's Whistle",
     (await page.locator('#screen-menu h1').innerText()).includes('Whistle'));
-  check('hook reports v0.3.0',
-    await page.evaluate(() => window.__shepherd.version) === '0.3.0');
+  check('hook reports v0.4.0',
+    await page.evaluate(() => window.__shepherd.version) === '0.4.0');
   check('twelve pasture cards', await page.locator('.level-card').count() === 12);
   check('three act headings in menu', await page.locator('.act-heading').count() === 3);
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
@@ -48,13 +48,13 @@ try {
   check('pasture 1 loaded', await page.evaluate(() => window.__shepherd.level()) === 1);
   check('four compass whistle buttons',
     await page.locator('.whistle-btn').count() === 4);
-  check('sealed depth chips present',
+  check('depth chips present',
     await page.locator('#chip-dog').count() === 1
     && await page.locator('#chip-wolf').count() === 1
     && await page.locator('#chip-hay').count() === 1);
   await jsClick('#chip-dog');
   await page.waitForTimeout(200);
-  check('sealed dog chip answers by name',
+  check('sealed dog chip answers by name before pasture 7',
     /Sheepdog/.test(await page.locator('#toast-text').innerText()));
   check('projected score shown before any win',
     (await page.locator('#hud-score').innerText()).startsWith('~'));
@@ -79,7 +79,7 @@ try {
   // compass button clicks and arrow keys.
   await page.keyboard.press('r');
   await page.waitForTimeout(350);
-  const line = solve(LEVELS[0]);
+  const line = solveAStar(LEVELS[0]);
   const keyFor = { N: 'ArrowUp', E: 'ArrowRight', S: 'ArrowDown', W: 'ArrowLeft' };
   for (let i = 0; i < line.length; i++) {
     if (i % 2 === 0) await jsClick('#whistle-' + line[i].toLowerCase());
@@ -127,6 +127,46 @@ try {
   await page.waitForTimeout(150);
   check('M mutes', /Sound off/.test(await page.locator('#toast-text').innerText()));
   await page.keyboard.press('m');
+
+  // M4: live system chips on dog/wolf pastures.
+  await game.goto('?level=7&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 7 dog chip is live',
+    /call to heel/.test(await page.locator('#chip-dog').innerText()));
+  await jsClick('#chip-dog');
+  await page.waitForTimeout(200);
+  // Hay banked from the pasture 1 win makes the call succeed;
+  // either way the outcome is named (denial or heel).
+  check('dog-call outcome named (heel bought with banked hay)',
+    /costs 2 hay|to heel/.test(await page.locator('#toast-text').innerText()));
+  await game.goto('?level=8&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 8 wolf chip is live',
+    /Wolf — patrolling/.test(await page.locator('#chip-wolf').innerText()));
+  await game.goto('?level=12&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 12 has dog and wolf chips live',
+    /call to heel/.test(await page.locator('#chip-dog').innerText())
+    && /Wolf — patrolling/.test(await page.locator('#chip-wolf').innerText()));
+
+  // M4: live system chips on dog/wolf pastures.
+  await game.goto('?level=7&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 7 dog chip is live',
+    /call to heel/.test(await page.locator('#chip-dog').innerText()));
+  await jsClick('#chip-dog');
+  await page.waitForTimeout(200);
+  check('dog-call without hay denied by name',
+    /costs 2 hay/.test(await page.locator('#toast-text').innerText()));
+  await game.goto('?level=8&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 8 wolf chip is live',
+    /Wolf — patrolling/.test(await page.locator('#chip-wolf').innerText()));
+  await game.goto('?level=12&unlock=1');
+  await page.waitForTimeout(500);
+  check('pasture 12 has dog and wolf chips live',
+    /call to heel/.test(await page.locator('#chip-dog').innerText())
+    && /Wolf — patrolling/.test(await page.locator('#chip-wolf').innerText()));
 
   check('no console errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {

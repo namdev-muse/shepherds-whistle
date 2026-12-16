@@ -1,12 +1,14 @@
-// The Shepherd's Whistle v0.3.0 — smoke tests for the pure sim:
+// The Shepherd's Whistle v0.4.0 — smoke tests for the pure sim:
 // level data integrity, solver-certified pars, named free denials,
-// blocking/bump/wrong-pen rules, win/lose/score/rank, and the M1
-// depth systems (sheepdog pressure, wolf patrol, hay rescues)
-// defined in physics.js but locked in the UI until M4.
+// blocking/bump/wrong-pen rules, win/lose/score/rank, and the M4
+// depth systems bound into pastures (sheepdog from P7, wolf from
+// P8, both P11-P12): ablation gates prove each system load-bearing
+// (removing it lowers par), hay rescues convert real outcomes.
 // Run: node tests/smoke.js
 import {
   VERSION, LEVELS, FLOCK, createState, applyWhistle, spendHay,
-  solve, rankFor, scoreFor, patrolCell, dogCell, wolfCell,
+  solve, solveAStar, cloneState,
+  rankFor, scoreFor, patrolCell, dogCell, wolfCell,
 } from '../physics.js';
 
 let passed = 0; let failed = 0;
@@ -15,7 +17,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version is 0.3.0', VERSION === '0.3.0', VERSION);
+check('version is 0.4.0', VERSION === '0.4.0', VERSION);
 check('twelve pastures at M3', LEVELS.length === 12, LEVELS.length);
 check('acts Dawn/High/Dusk, four pastures each',
   JSON.stringify(LEVELS.map((l) => l.act)) === JSON.stringify([
@@ -44,7 +46,7 @@ for (const lv of LEVELS) {
     && lv.pens.length === lv.sheep.length);
   check(`pasture ${lv.id}: budget is par + 3`, lv.budget === lv.par + 3,
     `${lv.budget} vs par ${lv.par}`);
-  const line = solve(lv);
+  const line = solveAStar(lv);
   pars.push(line ? line.length : null);
   check(`pasture ${lv.id}: solver certifies par ${lv.par}`,
     line && line.length === lv.par, line && line.join(''));
@@ -57,9 +59,16 @@ for (const lv of LEVELS) {
   check(`pasture ${lv.id}: par win scores and ranks S`,
     rankFor(lv, lv.par) === 'S' && scoreFor(lv, st) > 0, scoreFor(lv, st));
 }
-check('sawtooth pars 8/11/8/10/14/10/12/15/11/14/15/18',
+check('sawtooth pars 8/11/8/10/14/10/14/16/12/15/17/20',
   JSON.stringify(pars) === JSON.stringify(
-    [8, 11, 8, 10, 14, 10, 12, 15, 11, 14, 15, 18]), pars.join('/'));
+    [8, 11, 8, 10, 14, 10, 14, 16, 12, 15, 17, 20]), pars.join('/'));
+// Exact BFS cross-checks the A* certification where BFS is feasible
+// (P1-P6 no patrols, P9 dog-only); the A* heuristic is admissible.
+for (const lv of [...LEVELS.slice(0, 6), LEVELS[8]]) {
+  const bfs = solve(lv);
+  check(`pasture ${lv.id}: exact BFS agrees with A* par`,
+    bfs && bfs.length === lv.par, bfs && bfs.join(''));
+}
 check('rank A at par+1, B at budget',
   rankFor(LEVELS[0], LEVELS[0].par + 1) === 'A'
   && rankFor(LEVELS[0], LEVELS[0].budget) === 'B');
@@ -256,6 +265,94 @@ check('rank A at par+1, B at budget',
   const line = solve(lv);
   check('solver certifies a wolf pasture', Array.isArray(line) && line.length > 0,
     line && line.join(''));
+}
+
+// --- M4: systems bound, ablation gates, rescue conversions ---
+{
+  check('no systems before pasture 7',
+    LEVELS.slice(0, 6).every((lv) => !lv.systems));
+  check('sheepdog bound from pasture 7 (P7/P9 dog, P11/P12 both)',
+    [7, 9, 11, 12].every((id) => LEVELS[id - 1].systems.dog)
+    && !LEVELS[7].systems.dog && !LEVELS[9].systems.dog);
+  check('wolf bound from pasture 8 (P8/P10 wolf, P11/P12 both)',
+    [8, 10, 11, 12].every((id) => LEVELS[id - 1].systems.wolf)
+    && !LEVELS[6].systems.wolf && !LEVELS[8].systems.wolf);
+  for (const lv of LEVELS.slice(6)) {
+    const taken = new Set([...lv.sheep, ...lv.pens, ...lv.walls,
+      ...lv.fences, ...lv.troughs].map((c) => c.x + ',' + c.y));
+    for (const kind of ['dog', 'wolf']) {
+      if (!lv.systems[kind]) continue;
+      const path = lv.systems[kind].path;
+      check(`pasture ${lv.id}: ${kind} patrol in bounds, clear of sheep/pens/blockers`,
+        path.length >= 2 && path.every((c) => c.x >= 0 && c.y >= 0
+          && c.x < lv.w && c.y < lv.h && !taken.has(c.x + ',' + c.y)));
+      // Ablation: removing this system (keeping the other) lowers par.
+      const ablated = { ...lv, systems: { ...lv.systems } };
+      delete ablated.systems[kind];
+      const ablatedPar = solveAStar(ablated).length;
+      check(`pasture ${lv.id}: ${kind} is load-bearing (ablation par ${ablatedPar} < ${lv.par})`,
+        ablatedPar < lv.par, ablatedPar);
+    }
+    // Optimal line: dog pressure actually holds sheep; no wolf-scare
+    // is ever required to play at par.
+    const line = solveAStar(lv);
+    const st = createState(lv);
+    let dogEvents = 0; let scares = 0;
+    for (const d of line) {
+      const r = applyWhistle(lv, st, d);
+      dogEvents += r.events.filter((e) => e.type.startsWith('dog')).length;
+      scares += r.events.filter((e) => e.type === 'wolf-scare').length;
+    }
+    if (lv.systems.dog) {
+      check(`pasture ${lv.id}: dog holds sheep on the optimal line`,
+        dogEvents > 0, dogEvents);
+    }
+    if (lv.systems.wolf) {
+      check(`pasture ${lv.id}: optimal line needs no wolf-scare`,
+        scares === 0, scares);
+    }
+  }
+  // Hay rescue converts a real outcome: this P12 line wins in
+  // budget+1 whistles — lost without the extra whistle, won with it.
+  {
+    const lv = LEVELS[11];
+    const line = 'NNNSSENNENENENSEEEEESSSE'.split('');
+    check('rescue line is exactly budget + 1', line.length === lv.budget + 1);
+    const noRescue = createState(lv);
+    for (const d of line) applyWhistle(lv, noRescue, d);
+    check('without hay the line loses at budget', noRescue.status === 'lost',
+      noRescue.status);
+    const rescue = createState(lv, { hay: 3 });
+    check('extra whistle buys cleanly', spendHay(lv, rescue, 'extra-whistle').ok);
+    for (const d of line) applyWhistle(lv, rescue, d);
+    check('with 3 hay the same line wins', rescue.status === 'won'
+      && rescue.hay === 3 - 3 + Math.max(0, rescue.budget - rescue.whistles),
+      `${rescue.status} hay ${rescue.hay}`);
+  }
+  // Dog-call converts a held sheep on P7's optimal line: at the
+  // first dog-held whistle, heeling lets that sheep step.
+  {
+    const lv = LEVELS[6];
+    const line = solveAStar(lv);
+    const st = createState(lv, { hay: 2 });
+    st.budget = Number.MAX_SAFE_INTEGER;
+    let converted = false;
+    for (const d of line) {
+      const probe = cloneState(st);
+      const r = applyWhistle(lv, probe, d);
+      const held = r.events.find((e) => e.type.startsWith('dog'));
+      if (held && !converted) {
+        const heeled = cloneState(st);
+        spendHay(lv, heeled, 'dog-call');
+        applyWhistle(lv, heeled, d);
+        const a = probe.sheep.find((s) => s.colour === held.colour);
+        const b = heeled.sheep.find((s) => s.colour === held.colour);
+        converted = (a.x !== b.x || a.y !== b.y) && heeled.hay === 0;
+      }
+      applyWhistle(lv, st, d);
+    }
+    check('dog-call lets a dog-held sheep step on pasture 7', converted);
+  }
 }
 
 // Flock identity sanity.

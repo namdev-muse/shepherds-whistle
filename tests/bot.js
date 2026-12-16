@@ -1,9 +1,9 @@
-// The Shepherd's Whistle v0.3.0 — bot gates. The solver line must
+// The Shepherd's Whistle v0.4.0 — bot gates. The solver line must
 // win every pasture at par; random (0/500 seeded per pasture),
 // same-direction-repeat, alternating-pair spam and no-input bots
 // must fail every pasture. One-strategy play never pens the flock.
 // Run: node tests/bot.js
-import { LEVELS, DIR_KEYS, createState, applyWhistle, solve } from '../physics.js';
+import { LEVELS, DIR_KEYS, createState, applyWhistle, solveAStar } from '../physics.js';
 
 let passed = 0; let failed = 0;
 function check(name, cond, extra) {
@@ -18,7 +18,7 @@ function rng(seed) {
 for (const lv of LEVELS) {
   {
     const st = createState(lv);
-    const line = solve(lv);
+    const line = solveAStar(lv);
     check(`pasture ${lv.id}: solver finds a line`, Array.isArray(line));
     let legal = true;
     for (const d of line) if (!applyWhistle(lv, st, d).ok) legal = false;

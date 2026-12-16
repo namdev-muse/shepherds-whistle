@@ -1,11 +1,11 @@
-// The Shepherd's Whistle v0.3.0 — screenshot capture for eye
+// The Shepherd's Whistle v0.4.0 — screenshot capture for eye
 // inspection + README: menu and gameplay at 1280x720, 2560x1080
 // and 1080x2340 portrait, plus each pasture, denial, complete and
 // gameover states, and a motion sequence (hop mid-flight, settle).
 // Run: node tests/screenshots.js
 import path from 'node:path';
 import { launchGame, GAME_DIR } from './browser-harness.js';
-import { LEVELS, solve } from '../physics.js';
+import { LEVELS, solveAStar } from '../physics.js';
 
 const OUT = path.join(GAME_DIR, 'docs', 'screenshots');
 let taken = 0;
@@ -58,7 +58,7 @@ for (const [w, h, label] of [[1280, 720, '1280x720'], [2560, 1080, '2560x1080'],
     // Motion sequence: hop mid-flight, then settle flourish.
     await page.keyboard.press('r');
     await page.waitForTimeout(400);
-    const line = solve(LEVELS[0]);
+    const line = solveAStar(LEVELS[0]);
     await page.keyboard.press(keyFor[line[0]]);
     await page.waitForTimeout(180); // mid-hop
     await shot(game, 'motion-a-hop-1280x720.png');
