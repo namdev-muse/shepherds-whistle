@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.2.0 — bot gates. The solver line must
+// The Shepherd's Whistle v0.3.0 — bot gates. The solver line must
 // win every pasture at par; random (0/500 seeded per pasture),
 // same-direction-repeat, alternating-pair spam and no-input bots
 // must fail every pasture. One-strategy play never pens the flock.
