@@ -111,3 +111,23 @@ same-direction, alternating-pair and no-input bots fail every
 pasture), render-check, tail-check (size sweep 1280×720 /
 2560×1080 / 1080×2340), screenshots eye-inspected. Exact counts in
 the sprint workspace milestone-M1 log.
+
+## v0.5.0 — M5: the day itself (graphics + menu max-out)
+
+The round now visibly runs dawn to dusk. A gradient sky dome and
+per-act lighting grades ease between pastures: Dawn gold, High
+Pasture bright noon, Dusk amber-violet with long shadows and
+fireflies where the pollen drifted by day. Sun disc + halo track
+the grade; alpine swifts circle overhead. Board tiles are mown
+grass plots with worn-earth edges, the meadow texture softened
+from speckle to blotches, sheep grew fuller wool and scarf knots,
+contact shadows ground the flock, and the dog's paw prints / wolf
+scent marks are bold pulsing prints you can read at play distance.
+The menu panel narrowed so the live pasture grazes beside it;
+complete/gameover panels shrank so the penned flock stays in view.
+
+Visual scorecard (active-play captures, 1280×720 + portrait):
+art direction 3, hero 3, obstacles/enemies 3, rewards 2, world 3,
+materials 2, lighting 3, VFX/motion 2, UI/HUD 3, performance 2 —
+average 2.6, no category below 2. Motion sequence: hop mid-flight,
+settle flourish, dusk hop (docs/screenshots/motion-*.png).
