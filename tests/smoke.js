@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.1.0 — smoke tests for the pure sim:
+// The Shepherd's Whistle v0.2.0 — smoke tests for the pure sim:
 // level data integrity, solver-certified pars, named free denials,
 // blocking/bump/wrong-pen rules, win/lose/score/rank, and the M1
 // depth systems (sheepdog pressure, wolf patrol, hay rescues)
@@ -15,10 +15,14 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version is 0.1.0', VERSION === '0.1.0', VERSION);
-check('three pastures at M1', LEVELS.length === 3, LEVELS.length);
+check('version is 0.2.0', VERSION === '0.2.0', VERSION);
+check('six pastures at M2', LEVELS.length === 6, LEVELS.length);
+check('Heather the plum joins from pasture 4',
+  LEVELS.slice(0, 3).every((l) => l.sheep.length === (l.id === 1 ? 2 : 3))
+  && LEVELS.slice(3).every((l) => l.sheep.length === 4
+    && l.sheep.some((s) => s.colour === 'plum')));
 
-// --- level data integrity + certified pars (sawtooth 8/11/8) ---
+// --- level data integrity + certified pars (sawtooth 8/11/8/10/14/10) ---
 const pars = [];
 for (const lv of LEVELS) {
   const cells = new Set();
@@ -49,8 +53,8 @@ for (const lv of LEVELS) {
   check(`pasture ${lv.id}: par win scores and ranks S`,
     rankFor(lv, lv.par) === 'S' && scoreFor(lv, st) > 0, scoreFor(lv, st));
 }
-check('sawtooth pars 8 -> 11 -> 8 (teach, spike, rest)',
-  JSON.stringify(pars) === JSON.stringify([8, 11, 8]), pars.join('/'));
+check('sawtooth pars 8/11/8/10/14/10 (teach, spike, rest, Heather, maze, rest)',
+  JSON.stringify(pars) === JSON.stringify([8, 11, 8, 10, 14, 10]), pars.join('/'));
 check('rank A at par+1, B at budget',
   rankFor(LEVELS[0], LEVELS[0].par + 1) === 'A'
   && rankFor(LEVELS[0], LEVELS[0].budget) === 'B');
