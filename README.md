@@ -1,0 +1,81 @@
+# The Shepherd's Whistle
+
+A 3D alpine pasture flock puzzle. Dawn breaks over the high pasture
+and the flock is scattered among the stone walls. Whistle north,
+east, south or west — **every sheep steps that way together**.
+Stone walls, fences and water troughs hold one sheep back while the
+rest walk on; use them to line the flock up, and pen each sheep at
+the gate of its own scarf colour before dusk.
+
+**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(live
+from the first milestone deploy; v0.1.0 is built and tested locally)*
+
+![Menu over the dawn pasture](docs/screenshots/menu-1280x720.png)
+![Whistling the flock across First Light Meadow](docs/screenshots/gameplay-1280x720.png)
+
+## How to play
+
+- **Whistle a direction** with the compass buttons, the arrow keys,
+  or WASD. Every unsettled sheep steps one cell that way at the
+  same time, and it costs one whistle.
+- **Walls, fences and troughs block.** A sheep that cannot step
+  stays, and the refusal is named. Held sheep are how you separate
+  the flock — the whole puzzle is lining everyone up at once.
+- Each sheep pens only at the **gate of its own scarf colour**
+  (Bramble the rust-red, Mist the slate-blue, Clover the mustard).
+  Whistle a sheep at a wrong-colour gate and it balks and stays,
+  whistle spent. Penned sheep stay penned; sheep also bump into
+  each other and stay.
+- A whistle **no sheep can answer** is refused by name ("the flock
+  is penned against the wall") and **costs nothing**.
+- Pen every sheep within the whistle budget. Match par for rank
+  **S**, par+1 for **A**, anything inside budget for **B**. Score,
+  best and rank per pasture are saved. **R** restage, **P** pause,
+  **M** mute.
+
+## Pastures (v0.1.0)
+
+Three dawn pastures, solver-certified pars in a sawtooth:
+First Light Meadow (par 8, learn the fence hold), Stonewall Hollow
+(par 11, three sheep, one stack of gates), Troughside Rest (par 8,
+a breather by the trough). Budgets sit at par + 3.
+
+## Coming in later pastures
+
+The depth systems are already defined and unit-tested in the sim,
+sealed behind "?" signpost chips in the UI until they bind:
+
+- **Sheepdog** — patrols the pasture; sheep will not step beside
+  her. Her presence can hold a sheep back, or pin it in harm's way.
+- **Wolf** — patrols the treeline one step per whistle; a sheep
+  that steps onto it bolts back to where it began the whistle.
+- **Hay & wool** — spare whistles on a win bank as hay. Spend 2 to
+  call the dog to heel for one whistle, or 3 for one more whistle
+  before dusk. Rescues are bought with earlier speed; no pasture
+  needs them.
+
+## Tech
+
+- Three.js 0.160.0 via pinned jsdelivr import map, no build step,
+  static files on GitHub Pages. Desktop-first (1920×1080 mouse +
+  keyboard), portrait-safe.
+- `physics.js` is a pure deterministic sim (no DOM, no canvas, no
+  `Math.random`). An exact BFS solver searches whistle sequences by
+  applying the game's own `applyWhistle`, certifying every par.
+- Bot gates: random (0/500 seeded per pasture), same-direction
+  repeat, alternating-pair spam and no-input bots must fail every
+  pasture — one-strategy play never pens the flock.
+
+## Tests
+
+```sh
+npm run smoke        # sim rules, denials, depth systems, certified pars
+npm run bot          # solver wins at par; degenerate bots all fail
+npm run render-check # headless browser: menu, denial, win, lose, pause
+npm run tail-check   # deep links + size sweep overflow checks
+npm run screenshots  # capture docs/screenshots for eye inspection
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

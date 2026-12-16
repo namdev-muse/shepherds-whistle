@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Shepherd's Whistle — an alpine flock puzzle</title>
+<meta name="description" content="The Shepherd's Whistle: a 3D alpine pasture puzzle. Whistle north, east, south or west and every sheep steps together. Use stone walls, fences and troughs to line the flock up, and pen each sheep at its matching-colour gate before dusk.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="vignette" class="vignette" aria-hidden="true"></div>
+
+<!-- HUD: a carved signpost strip; whistles left before dusk is biggest -->
+<div id="hud" class="hidden">
+  <div class="hud-plank">
+    <span id="hud-level">Pasture 1 — First Light Meadow</span>
+    <span id="hud-dusk" title="Whistles left before dusk"><span class="sun-glyph" aria-hidden="true"></span><span id="hud-left">11</span></span>
+    <span id="hud-whistles">Whistle 0 / 11 · par 8</span>
+    <span id="hud-penned" title="Sheep penned">Penned 0/2</span>
+    <span id="hud-score">0 pts</span>
+    <button id="btn-mute-hud" class="plank-btn" type="button" aria-label="Toggle sound">♪</button>
+    <button id="btn-pause" class="plank-btn" type="button" aria-label="Pause game">II</button>
+  </div>
+  <div class="hud-track" aria-hidden="true"><span id="hud-bar"></span><span id="hud-par-marker" title="Par"></span></div>
+</div>
+
+<!-- Pasture card: who pens where, and the sealed signpost chips -->
+<div id="pasturecard" class="hidden" aria-label="Pasture card">
+  <p class="card-title">Pasture card <span>each sheep to its own gate</span></p>
+  <div id="card-rows"></div>
+  <div class="chip-row">
+    <button id="chip-dog" class="chip" type="button">? Sheepdog</button>
+    <button id="chip-wolf" class="chip" type="button">? Wolf</button>
+    <button id="chip-hay" class="chip" type="button">? Hay</button>
+  </div>
+  <p id="hint" class="hint"></p>
+</div>
+
+<!-- Compass whistle buttons -->
+<div id="compass" class="hidden" aria-label="Whistle a direction">
+  <button id="whistle-n" class="whistle-btn whistle-n" type="button" aria-label="Whistle north"><span class="w-arrow" aria-hidden="true">▲</span><span class="w-label">North</span><span class="w-key">W / ↑</span></button>
+  <button id="whistle-w" class="whistle-btn whistle-w" type="button" aria-label="Whistle west"><span class="w-arrow" aria-hidden="true">◀</span><span class="w-label">West</span><span class="w-key">A / ←</span></button>
+  <span class="compass-rose" aria-hidden="true"><span class="rose-n">N</span><span class="rose-dot"></span></span>
+  <button id="whistle-e" class="whistle-btn whistle-e" type="button" aria-label="Whistle east"><span class="w-arrow" aria-hidden="true">▶</span><span class="w-label">East</span><span class="w-key">D / →</span></button>
+  <button id="whistle-s" class="whistle-btn whistle-s" type="button" aria-label="Whistle south"><span class="w-arrow" aria-hidden="true">▼</span><span class="w-label">South</span><span class="w-key">S / ↓</span></button>
+</div>
+
+<p id="controls-line" class="hidden">Whistle with the compass, arrow keys or WASD · R restage · P pause · M mute</p>
+
+<div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
+<div id="intro" class="intro" aria-hidden="true"><span id="intro-text"></span></div>
+<div id="pops" class="pops" aria-hidden="true"></div>
+<div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- Main menu over the live dawn pasture -->
+<div id="screen-menu" class="overlay open">
+  <div class="panel panel-menu">
+    <div class="menu-cols"><div class="menu-left">
+      <p class="title-stencil" aria-hidden="true">THE HIGH PASTURE · FIRST LIGHT</p>
+      <h1>The Shepherd's<br>Whistle</h1>
+      <p class="title-sub">— whistle · step together · pen by dusk —</p>
+      <p class="menu-blurb">Dawn breaks over the alpine pasture and the flock
+        is scattered among the stone walls. Whistle north, east, south or
+        west and <em>every</em> sheep steps that way together — walls, fences
+        and troughs hold one sheep back while the rest walk on. Pen each
+        sheep at the gate of its own scarf colour before dusk.</p>
+      <button id="btn-play" class="btn btn-primary" type="button">Take up the whistle</button>
+      <p id="menu-progress" class="menu-progress">Flock book — no sheep penned yet. The pasture is yours.</p>
+      <ul class="menu-systems" aria-label="Systems that stir awake in later pastures">
+        <li><span class="sys-dot sys-dog" aria-hidden="true"></span>Sheepdog<span>later pastures — her presence holds sheep back; call her to heel with hay</span></li>
+        <li><span class="sys-dot sys-wolf" aria-hidden="true"></span>Wolf<span>later pastures — a patrol on the treeline startles sheep back</span></li>
+        <li><span class="sys-dot sys-hay" aria-hidden="true"></span>Hay &amp; wool<span>spare whistles bank as hay; spend it on a dog-call or one more whistle</span></li>
+      </ul>
+      <p id="menu-stats" class="menu-stats">This morning's flock — the pasture waits on your first whistle.</p>
+      <p class="menu-ornament" aria-hidden="true">▲ &nbsp;✿ &nbsp;▲</p>
+    </div><div class="menu-right">
+      <p class="menu-label">Pastures on this morning's round</p>
+      <div id="level-cards" class="level-cards"></div>
+      <div class="menu-row">
+        <button id="btn-how" class="btn btn-secondary" type="button">How the flock moves</button>
+        <button id="btn-settings" class="btn btn-secondary" type="button">Settings</button>
+        <button id="btn-mute" class="btn btn-secondary" type="button">Sound: on</button>
+      </div>
+      <p class="menu-foot">Every sheep steps on every whistle · a whistle no sheep can answer costs nothing</p>
+    </div></div>
+  </div>
+</div>
+
+<div id="screen-how" class="overlay">
+  <div class="panel">
+    <h2>How the flock moves</h2>
+    <ul class="how-list">
+      <li><strong>Whistle a direction</strong> with the compass buttons, the arrow keys, or WASD. <strong>Every unsettled sheep steps one cell that way</strong> at the same time, and it costs <strong>one whistle</strong>. The whole flock moves together, so separation is the puzzle.</li>
+      <li><strong>Stone walls, fences and water troughs block:</strong> a sheep that cannot step stays where it is, and the refusal is named. Held sheep are how you line the flock up.</li>
+      <li>Each sheep pens only at the <strong>gate of its own scarf colour</strong>. Whistle it toward a wrong-colour gate and it balks and stays, whistle spent, refusal named. Penned sheep stay penned.</li>
+      <li>Sheep block each other too — a sheep whose next cell is still occupied bumps and stays.</li>
+      <li>A whistle <strong>no sheep can answer</strong> is refused by name and <strong>costs nothing</strong>. Pen every sheep within the whistle budget; match par for rank S. Run out of whistles and dusk closes the pasture.</li>
+      <li><strong>The sheepdog</strong> (later pastures) patrols the pasture: sheep will not step beside her. Her presence can hold a sheep back — or pin it in harm's way.</li>
+      <li><strong>The wolf</strong> (later pastures) patrols the treeline, one step each whistle. A sheep that steps onto it bolts back to where it began the whistle. The wolf you see is where it stands for your next whistle.</li>
+      <li><strong>Hay &amp; wool:</strong> spare whistles on a win bank as hay. Spend 2 to <strong>call the dog to heel</strong> for one whistle, or 3 for <strong>one more whistle</strong> before dusk. Rescues are bought with earlier speed — no pasture needs them.</li>
+    </ul>
+    <button id="btn-how-back" class="btn btn-primary" type="button">Back to the pasture gate</button>
+  </div>
+</div>
+
+<div id="screen-settings" class="overlay">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label class="setting">Volume <input type="range" id="set-volume" min="0" max="100" value="80"></label>
+    <label class="setting"><input type="checkbox" id="set-shake" checked> Screen shake</label>
+    <label class="setting"><input type="checkbox" id="set-flash" checked> Dust puffs</label>
+    <label class="setting"><input type="checkbox" id="set-music" checked> Dawn birdsong</label>
+    <button id="btn-settings-back" class="btn btn-primary" type="button">Back</button>
+  </div>
+</div>
+
+<div id="screen-pause" class="overlay">
+  <div class="panel">
+    <h2>Paused</h2>
+    <p class="panel-text">The flock grazes, ears flicking, waiting on your whistle.</p>
+    <button id="btn-resume" class="btn btn-primary" type="button">Resume the pasture</button>
+    <button id="btn-restage-pause" class="btn btn-secondary" type="button">Restage pasture (R)</button>
+    <button id="btn-quit-pause" class="btn btn-secondary" type="button">Back to the pasture gate</button>
+  </div>
+</div>
+
+<div id="screen-complete" class="overlay">
+  <div class="panel">
+    <p class="title-stencil" aria-hidden="true">EVERY SHEEP PENNED</p>
+    <h2 id="complete-title">Flock home</h2>
+    <p id="complete-rank" class="rank-stamp">S</p>
+    <p id="complete-text" class="panel-text"></p>
+    <button id="btn-next" class="btn btn-primary" type="button">Next pasture</button>
+    <button id="btn-replay" class="btn btn-secondary" type="button">Whistle it again</button>
+    <button id="btn-menu-complete" class="btn btn-secondary" type="button">Pasture gate</button>
+  </div>
+</div>
+
+<div id="screen-gameover" class="overlay">
+  <div class="panel">
+    <p class="title-stencil" aria-hidden="true">DUSK HAS FALLEN</p>
+    <h2>Still out on the pasture</h2>
+    <p id="gameover-text" class="panel-text"></p>
+    <button id="btn-retry" class="btn btn-primary" type="button">Restage the pasture</button>
+    <button id="btn-menu-gameover" class="btn btn-secondary" type="button">Pasture gate</button>
+  </div>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
