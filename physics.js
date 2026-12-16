@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.4.0 — pure deterministic simulation.
+// The Shepherd's Whistle v0.5.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random in the sim. The exact BFS
 // solver searches over sheep positions (plus dog/wolf patrol phase)
 // by applying applyWhistle itself, so every par is certified by the
@@ -38,7 +38,7 @@
 // or pin it in the wolf's path, waiting out either patrol costs the
 // whistles hay prices, and a dog-call opens a held crossing.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const DIRS = {
   N: { dx: 0, dy: -1, name: 'north' },

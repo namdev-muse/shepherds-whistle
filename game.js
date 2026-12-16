@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.4.0 — 3D alpine flock puzzle (Three.js
+// The Shepherd's Whistle v0.5.0 — 3D alpine flock puzzle (Three.js
 // 0.160.0 pinned CDN import map, no build step). The sim lives in
 // physics.js (pure, solver-certified); this file owns rendering,
 // input, juice, audio and screens. One readable verb: whistle a
@@ -115,8 +115,97 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fc4dc);
 scene.fog = new THREE.Fog(0xb9d2e0, 42, 110);
+// Gradient sky dome: the day itself is the act structure — Dawn
+// gold, High Pasture bright, Dusk amber-violet. Grades lerp when a
+// pasture of a new act starts, so the round visibly runs dawn→dusk.
+const skyUniforms = {
+  top: { value: new THREE.Color(0x7fb2d9) },
+  horizon: { value: new THREE.Color(0xf6d9a8) },
+  ground: { value: new THREE.Color(0x8aa86a) },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(105, 24, 14),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; varying vec3 vP;
+      void main(){ float h = normalize(vP).y;
+        vec3 c = h > 0.0 ? mix(horizon, top, pow(min(h*1.6,1.0), 0.75))
+                         : mix(horizon, ground, min(-h*3.0,1.0));
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+scene.add(skyDome);
+const ACT_GRADES = {
+  'Dawn Pastures': { top: 0x7fb2d9, horizon: 0xf6d9a8, ground: 0x8aa86a, fog: 0xc4d6dd,
+    sun: 0xffe3b3, sunI: 2.5, sunPos: [-16, 15, 7], hemiSky: 0xcfe4f2, hemiGround: 0x6d7f4e, hemiI: 0.95,
+    fill: 0xbcd6ea, fillI: 0.5, exposure: 1.12, disc: 0xffe9b0, discPos: [-38, 13, -52], motes: 0xfff2c8, moteI: 0.38 },
+  'High Pasture': { top: 0x5f9fd6, horizon: 0xd8ecf2, ground: 0x84a562, fog: 0xc9dde6,
+    sun: 0xfff3d9, sunI: 2.85, sunPos: [-9, 24, 6], hemiSky: 0xd8ecf7, hemiGround: 0x75904f, hemiI: 1.05,
+    fill: 0xc4ddef, fillI: 0.55, exposure: 1.08, disc: 0xfff6d8, discPos: [-24, 30, -52], motes: 0xffffff, moteI: 0.35 },
+  'Dusk Pastures': { top: 0x4a5a8f, horizon: 0xf2a65e, ground: 0x5d6b4a, fog: 0xb08a7a,
+    sun: 0xffab5e, sunI: 2.15, sunPos: [-20, 8, 5], hemiSky: 0x9aa8cc, hemiGround: 0x55603f, hemiI: 0.8,
+    fill: 0x8fa3cc, fillI: 0.42, exposure: 1.16, disc: 0xffb36b, discPos: [-42, 6.5, -52], motes: 0xffd98a, moteI: 0.95 },
+};
+let gradeTarget = null; // act name the grade is easing toward
+function gradeColors(g) {
+  return { top: new THREE.Color(g.top), horizon: new THREE.Color(g.horizon),
+    ground: new THREE.Color(g.ground), fog: new THREE.Color(g.fog),
+    sun: new THREE.Color(g.sun), hemiSky: new THREE.Color(g.hemiSky),
+    hemiGround: new THREE.Color(g.hemiGround), fill: new THREE.Color(g.fill),
+    disc: new THREE.Color(g.disc), motes: new THREE.Color(g.motes) };
+}
+let gradeFrom = null, gradeTo = null, gradeT = 1;
+function setActGrade(act) {
+  if (gradeTarget === act) return;
+  const firstGrade = gradeTarget === null;
+  gradeTarget = act;
+  gradeFrom = { top: skyUniforms.top.value.clone(), horizon: skyUniforms.horizon.value.clone(),
+    ground: skyUniforms.ground.value.clone(), fog: scene.fog.color.clone(),
+    sun: sun.color.clone(), sunI: sun.intensity, sunPos: sun.position.clone(),
+    hemiSky: hemi.color.clone(), hemiGround: hemi.groundColor.clone(), hemiI: hemi.intensity,
+    fill: fill.color.clone(), fillI: fill.intensity, exposure: renderer.toneMappingExposure,
+    disc: sunDisc ? sunDisc.material.color.clone() : new THREE.Color(0xffe9b0),
+    discPos: sunDisc ? sunDisc.position.clone() : new THREE.Vector3(-38, 13, -52),
+    motes: moteMat ? moteMat.color.clone() : new THREE.Color(0xfff2c8),
+    moteI: moteMat ? moteMat.opacity : 0.5 };
+  const g = ACT_GRADES[act] || ACT_GRADES['Dawn Pastures'];
+  gradeTo = { ...gradeColors(g), sunI: g.sunI, sunPos: new THREE.Vector3(...g.sunPos),
+    hemiI: g.hemiI, fillI: g.fillI, exposure: g.exposure,
+    discPos: new THREE.Vector3(...g.discPos), moteI: g.moteI };
+  gradeT = firstGrade ? 1 : 0;
+  if (firstGrade) { const keep = gradeT; gradeT = 0.999; stepGrade(10); gradeT = keep; }
+}
+function stepGrade(dt) {
+  if (gradeT >= 1 || !gradeFrom) return;
+  gradeT = Math.min(1, gradeT + dt / 1.6);
+  const t = gradeT * gradeT * (3 - 2 * gradeT);
+  skyUniforms.top.value.lerpColors(gradeFrom.top, gradeTo.top, t);
+  skyUniforms.horizon.value.lerpColors(gradeFrom.horizon, gradeTo.horizon, t);
+  skyUniforms.ground.value.lerpColors(gradeFrom.ground, gradeTo.ground, t);
+  scene.fog.color.lerpColors(gradeFrom.fog, gradeTo.fog, t);
+  sun.color.lerpColors(gradeFrom.sun, gradeTo.sun, t);
+  sun.intensity = gradeFrom.sunI + (gradeTo.sunI - gradeFrom.sunI) * t;
+  sun.position.lerpVectors(gradeFrom.sunPos, gradeTo.sunPos, t);
+  hemi.color.lerpColors(gradeFrom.hemiSky, gradeTo.hemiSky, t);
+  hemi.groundColor.lerpColors(gradeFrom.hemiGround, gradeTo.hemiGround, t);
+  hemi.intensity = gradeFrom.hemiI + (gradeTo.hemiI - gradeFrom.hemiI) * t;
+  fill.color.lerpColors(gradeFrom.fill, gradeTo.fill, t);
+  fill.intensity = gradeFrom.fillI + (gradeTo.fillI - gradeFrom.fillI) * t;
+  renderer.toneMappingExposure = gradeFrom.exposure + (gradeTo.exposure - gradeFrom.exposure) * t;
+  if (sunDisc) {
+    sunDisc.material.color.lerpColors(gradeFrom.disc, gradeTo.disc, t);
+    sunDisc.position.lerpVectors(gradeFrom.discPos, gradeTo.discPos, t);
+    sunDisc.lookAt(0, 4, 0);
+    if (sunHalo) { sunHalo.position.copy(sunDisc.position); sunHalo.material.color.copy(sunDisc.material.color); }
+  }
+  if (moteMat) {
+    moteMat.color.lerpColors(gradeFrom.motes, gradeTo.motes, t);
+    moteMat.opacity = gradeFrom.moteI + (gradeTo.moteI - gradeFrom.moteI) * t;
+  }
+}
+let sunDisc = null, sunHalo = null, moteMat = null, motes = null;
+const birds = [];
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 220);
 
 const hemi = new THREE.HemisphereLight(0xcfe4f2, 0x6d7f4e, 0.95);
@@ -152,7 +241,7 @@ const MAT = {
   pine: new THREE.MeshStandardMaterial({ color: 0x3f6142, roughness: 0.95, flatShading: true }),
   pineLight: new THREE.MeshStandardMaterial({ color: 0x527a4c, roughness: 0.95, flatShading: true }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x5b4630, roughness: 0.95 }),
-  rock: new THREE.MeshStandardMaterial({ color: 0x8d99a4, roughness: 1, flatShading: true }),
+  rock: new THREE.MeshStandardMaterial({ color: 0x7e8fa0, roughness: 1, flatShading: true }),
   snow: new THREE.MeshStandardMaterial({ color: 0xf4f8fa, roughness: 0.65, flatShading: true }),
   water: new THREE.MeshStandardMaterial({ color: 0x5f9db8, roughness: 0.25, metalness: 0.1 }),
   cloud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.92 }),
@@ -167,10 +256,16 @@ function grassTexture() {
   const g = c.getContext('2d');
   g.fillStyle = '#7d9b5e'; g.fillRect(0, 0, 256, 256);
   const rnd = visualRng(12345);
-  for (let i = 0; i < 5200; i++) {
-    const shades = ['#6f8f52', '#8aa86a', '#74955a', '#93b274', '#86a563'];
+  // Soft meadow blotches first (no static speckle), then sparse blades.
+  for (let i = 0; i < 90; i++) {
+    const shades = ['rgba(111,143,82,0.35)', 'rgba(138,168,106,0.35)', 'rgba(116,149,90,0.3)', 'rgba(147,178,116,0.28)'];
     g.fillStyle = shades[Math.floor(rnd() * shades.length)];
-    g.fillRect(rnd() * 256, rnd() * 256, 2, 3 + rnd() * 4);
+    g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 18 + rnd() * 42, 10 + rnd() * 24, rnd() * 3, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 1500; i++) {
+    const shades = ['#6f8f52', '#8aa86a', '#74955a', '#93b274'];
+    g.fillStyle = shades[Math.floor(rnd() * shades.length)];
+    g.fillRect(rnd() * 256, rnd() * 256, 1.6, 3 + rnd() * 4);
   }
   for (let i = 0; i < 26; i++) {
     g.fillStyle = ['#e8d98a', '#f2ead0', '#d9a0b6'][Math.floor(rnd() * 3)];
@@ -180,6 +275,33 @@ function grassTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(14, 14);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Board tile face: mown grass with a worn-earth edge, so the grid
+// reads as pasture plots rather than flat checker squares.
+function tileTexture(base, fleck, seed) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const rnd = visualRng(seed);
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = fleck;
+    g.globalAlpha = 0.16 + rnd() * 0.2;
+    g.beginPath(); g.ellipse(rnd() * 128, rnd() * 128, 10 + rnd() * 26, 6 + rnd() * 14, rnd() * 3, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = rnd() > 0.5 ? fleck : base;
+    g.fillRect(rnd() * 128, rnd() * 128, 1.4, 2.5 + rnd() * 3);
+  }
+  g.strokeStyle = 'rgba(91,70,44,0.4)'; g.lineWidth = 5;
+  g.strokeRect(2, 2, 124, 124);
+  g.strokeStyle = 'rgba(247,236,212,0.14)'; g.lineWidth = 2;
+  g.strokeRect(6, 6, 116, 116);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -216,12 +338,12 @@ function buildBackdrop() {
   const rnd = visualRng(777);
   for (let i = 0; i < 14; i++) {
     const ang = (i / 14) * Math.PI * 2 + rnd() * 0.3;
-    const dist = 38 + rnd() * 14;
-    const hgt = 13 + rnd() * 11;
+    const dist = 46 + rnd() * 14;
+    const hgt = 10 + rnd() * 8;
     const peak = new THREE.Group();
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(9 + rnd() * 6, hgt, 6), MAT.rock);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(7 + rnd() * 5, hgt, 6), MAT.rock);
     cone.position.y = hgt / 2 - 0.5;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry((9 + rnd() * 6) * 0.38, hgt * 0.36, 6), MAT.snow);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(3.4, hgt * 0.36, 6), MAT.snow);
     cap.position.y = hgt - hgt * 0.18 - 0.5;
     peak.add(cone, cap);
     peak.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist - 8);
@@ -252,12 +374,53 @@ function buildBackdrop() {
     clouds.push(cloud);
     g.add(cloud);
   }
-  // Dawn sun disc.
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32),
+  // Sun disc + soft halo (position/colour follow the act grade).
+  sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32),
     new THREE.MeshBasicMaterial({ color: 0xffe9b0, fog: false }));
-  sunDisc.position.set(-38, 17, -52);
+  sunDisc.position.set(-38, 13, -52);
   sunDisc.lookAt(0, 4, 0);
   g.add(sunDisc);
+  const haloC = document.createElement('canvas'); haloC.width = haloC.height = 128;
+  const hg = haloC.getContext('2d');
+  const grad = hg.createRadialGradient(64, 64, 4, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,240,200,0.85)');
+  grad.addColorStop(0.4, 'rgba(255,225,160,0.32)');
+  grad.addColorStop(1, 'rgba(255,225,160,0)');
+  hg.fillStyle = grad; hg.fillRect(0, 0, 128, 128);
+  sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(haloC), transparent: true, depthWrite: false, fog: false }));
+  sunHalo.scale.setScalar(20);
+  sunHalo.position.copy(sunDisc.position);
+  g.add(sunHalo);
+  // Alpine swifts: two swept wings, circling the pasture.
+  for (let i = 0; i < 5; i++) {
+    const bird = new THREE.Group();
+    const wingMat = new THREE.MeshBasicMaterial({ color: 0x3a3428, side: THREE.DoubleSide });
+    const wingGeo = new THREE.BufferGeometry();
+    wingGeo.setAttribute('position', new THREE.Float32BufferAttribute(
+      [0, 0, 0, 0.85, 0.06, -0.28, 0.3, 0, 0.16], 3));
+    wingGeo.computeVertexNormals();
+    const wl = new THREE.Mesh(wingGeo, wingMat);
+    const wr = new THREE.Mesh(wingGeo, wingMat); wr.scale.x = -1;
+    bird.add(wl, wr);
+    bird.userData = { wl, wr, r: 17 + i * 3.4, h: 11 + i * 1.6, ph: i * 1.37, sp: 0.05 + i * 0.006 };
+    birds.push(bird); g.add(bird);
+  }
+  // Drifting pollen by day, fireflies at dusk (grade sets colour).
+  const moteCount = 130;
+  const motePos = new Float32Array(moteCount * 3);
+  const mrnd = visualRng(4242);
+  for (let i = 0; i < moteCount; i++) {
+    motePos[i * 3] = (mrnd() - 0.5) * 30;
+    motePos[i * 3 + 1] = 0.4 + mrnd() * 3.4;
+    motePos[i * 3 + 2] = (mrnd() - 0.5) * 24;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  moteMat = new THREE.PointsMaterial({ color: 0xfff2c8, size: 0.07, transparent: true,
+    opacity: 0.38, depthWrite: false });
+  motes = new THREE.Points(moteGeo, moteMat);
+  g.add(motes);
   return g;
 }
 
@@ -280,6 +443,26 @@ function makePine(scale, x, z, rnd) {
   return tree;
 }
 
+// Soft contact shadow so flock members sit in the pasture even
+// where the sun shadow falls away from camera.
+const blobTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(38,32,16,0.42)');
+  grad.addColorStop(0.7, 'rgba(38,32,16,0.18)');
+  grad.addColorStop(1, 'rgba(38,32,16,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+function blobShadow(r) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20),
+    new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.012;
+  return m;
+}
+
 function makeSheep(colour) {
   const sheepG = new THREE.Group();
   const body = new THREE.Group();
@@ -289,7 +472,7 @@ function makeSheep(colour) {
   main.castShadow = true;
   body.add(main);
   const rnd = visualRng(colour.length * 977 + colour.charCodeAt(0));
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 11; i++) {
     const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 + rnd() * 0.08, 0),
       i % 2 ? MAT.woolShade : MAT.wool);
     const a = rnd() * Math.PI * 2;
@@ -332,6 +515,9 @@ function makeSheep(colour) {
   blanket.rotation.z = -0.06;
   blanket.castShadow = true;
   body.add(blanket);
+  const knot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 0), scarfMats[colour]);
+  knot.position.set(0.3, 0.44, 0.2);
+  body.add(knot);
   const tag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.07), scarfMats[colour]);
   tag.position.set(0.36, 0.42, 0.2);
   body.add(tag);
@@ -345,6 +531,7 @@ function makeSheep(colour) {
   tail.position.set(-0.42, 0.55, 0);
   body.add(tail);
   sheepG.add(body, head);
+  sheepG.add(blobShadow(0.52));
   // Settled ring (hidden until penned).
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.54, 28),
     new THREE.MeshBasicMaterial({ color: FLOCK[colour].hex, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -483,6 +670,7 @@ function makeDog() {
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 7), coat);
   tail.position.set(-0.48, 0.55, 0); tail.rotation.z = 2.2; body.add(tail);
   g.add(body);
+  g.add(blobShadow(0.55));
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.52, 28),
     new THREE.MeshBasicMaterial({ color: 0x8a6238, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
@@ -520,6 +708,7 @@ function makeWolf() {
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 7), coatDark);
   tail.position.set(-0.55, 0.42, 0); tail.rotation.z = 2.5; body.add(tail);
   g.add(body);
+  g.add(blobShadow(0.6));
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28),
     new THREE.MeshBasicMaterial({ color: 0xb03a2a, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
@@ -535,8 +724,8 @@ function buildPasture(levelDef) {
   sheepViews = [];
   const rnd = visualRng(levelDef.id * 31337);
   // Board tiles: two sage greens, subtle checker.
-  const tileA = new THREE.MeshStandardMaterial({ color: 0x84a562, roughness: 1 });
-  const tileB = new THREE.MeshStandardMaterial({ color: 0x78985a, roughness: 1 });
+  const tileA = new THREE.MeshStandardMaterial({ map: tileTexture('#87a864', '#74955a', 101), roughness: 1 });
+  const tileB = new THREE.MeshStandardMaterial({ map: tileTexture('#7a9a5c', '#67854e', 202), roughness: 1 });
   const tileGeo = new THREE.BoxGeometry(0.97, 0.09, 0.97);
   for (let x = 0; x < levelDef.w; x++) {
     for (let y = 0; y < levelDef.h; y++) {
@@ -603,9 +792,22 @@ function buildPasture(levelDef) {
   const markPath = (path, colour) => {
     for (const c of path) {
       const p = cellPos(levelDef, c.x, c.y);
-      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14),
-        new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.55 }));
-      mark.rotation.x = -Math.PI / 2;
+      // Paw/scent print: filled pad + ring, bold enough to read at
+      // play distance (M4 note: the old dots were easy to miss).
+      const mark = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16),
+        new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.8 }));
+      pad.rotation.x = -Math.PI / 2;
+      const ringM = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.31, 20),
+        new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+      ringM.rotation.x = -Math.PI / 2;
+      for (const toeA of [-0.6, 0, 0.6]) {
+        const toe = new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), pad.material);
+        toe.rotation.x = -Math.PI / 2;
+        toe.position.set(Math.sin(toeA) * 0.24, 0, -Math.cos(toeA) * 0.24);
+        mark.add(toe);
+      }
+      mark.add(pad, ringM);
       mark.position.set(p.x, 0.02, p.z);
       world.add(mark); patrolMarks.push(mark);
     }
@@ -616,7 +818,7 @@ function buildPasture(levelDef) {
     dogView.cross = [];
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const tile = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.02, 0.92),
-        new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.16 }));
+        new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.22 }));
       tile.position.y = 0.015;
       tile.userData = { dx, dy };
       world.add(tile); dogView.cross.push(tile);
@@ -629,6 +831,7 @@ function buildPasture(levelDef) {
     world.add(wolfView.group);
   }
   scene.add(world);
+  setActGrade(levelDef.act);
   boardCenter.set(0, 0, 0);
   camDist = Math.max(levelDef.w, levelDef.h) * 1.30 + 2.4;
   frameCamera(0);
@@ -638,15 +841,15 @@ function frameCamera(t) {
   const aspect = innerWidth / innerHeight;
   const dist = camDist * (aspect < 1 ? 1.55 : aspect < 1.5 ? 1.22 : 1);
   const sway = screen === 'menu' ? Math.sin(t * 0.00016) * 1.6 : 0;
-  const menuShift = screen === 'menu' ? -1.5 : 0;
+  const menuShift = screen === 'menu' ? -2.7 : 0;
   const shake = save.shake ? shakeTrauma * shakeTrauma : 0;
   const sx = shake * (Math.random() - 0.5) * 0.5;
   const sy = shake * (Math.random() - 0.5) * 0.35;
   camera.position.set(
     boardCenter.x + menuShift + sway + sx,
-    dist * 0.56 + sy,
-    boardCenter.z + dist * 0.86);
-  camera.lookAt(boardCenter.x + menuShift, 0, boardCenter.z - dist * 0.06);
+    dist * 0.5 + sy,
+    boardCenter.z + dist * 0.88);
+  camera.lookAt(boardCenter.x + menuShift, 0, boardCenter.z - dist * 0.09);
   camera.fov = aspect < 1 ? 52 : 42;
   camera.updateProjectionMatrix();
 }
@@ -874,7 +1077,7 @@ function syncPatrolViews() {
         const tp = cellPos(level, cx, cy);
         tile.position.set(tp.x, 0.015, tp.z);
       }
-      tile.material.opacity = state.dogHeeled ? 0.04 : 0.16;
+      tile.material.opacity = state.dogHeeled ? 0.05 : 0.22;
     }
     dogView.ring.material.opacity = state.dogHeeled ? 0.35 : 0.95;
     dogView.body.position.y = state.dogHeeled ? -0.14 : 0; // sitting at heel
@@ -1163,7 +1366,24 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
   shakeTrauma = Math.max(0, shakeTrauma - dt * 2.2);
+  stepGrade(dt);
   frameCamera(now);
+  // Patrol prints breathe so the paths read as live territory.
+  const markPulse = 1 + Math.sin(now * 0.004) * 0.07;
+  for (const m of patrolMarks) m.scale.setScalar(markPulse);
+  // Swifts circle and flap; motes drift on the pasture air.
+  for (const b of birds) {
+    const u = b.userData;
+    const a = now * 0.001 * u.sp * Math.PI * 2 + u.ph;
+    b.position.set(Math.cos(a) * u.r, u.h + Math.sin(now * 0.0011 + u.ph) * 0.8, Math.sin(a) * u.r * 0.72 - 6);
+    b.rotation.y = -a;
+    const flap = Math.sin(now * 0.02 + u.ph * 3) * 0.65;
+    u.wl.rotation.z = flap; u.wr.rotation.z = -flap;
+  }
+  if (motes) {
+    motes.rotation.y = now * 0.000012;
+    motes.position.y = Math.sin(now * 0.0007) * 0.16;
+  }
   // Clouds drift east, wrap around.
   for (const c of clouds) {
     c.position.x += dt * 0.55;

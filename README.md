@@ -7,7 +7,7 @@ Stone walls, fences and water troughs hold one sheep back while the
 rest walk on; use them to line the flock up, and pen each sheep at
 the gate of its own scarf colour before dusk.
 
-**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.4.0,
+**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.5.0,
 live on GitHub Pages)*
 
 ![Menu over the dawn pasture](docs/screenshots/menu-1280x720.png)
@@ -34,7 +34,7 @@ live on GitHub Pages)*
   best and rank per pasture are saved. **R** restage, **P** pause,
   **M** mute.
 
-## Pastures (v0.4.0)
+## Pastures (v0.5.0)
 
 Twelve pastures in three acts — Dawn Pastures, High Pasture and
 Dusk Pastures — solver-certified pars in a sawtooth
