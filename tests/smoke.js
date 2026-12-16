@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.4.0 — smoke tests for the pure sim:
+// The Shepherd's Whistle v0.5.0 — smoke tests for the pure sim:
 // level data integrity, solver-certified pars, named free denials,
 // blocking/bump/wrong-pen rules, win/lose/score/rank, and the M4
 // depth systems bound into pastures (sheepdog from P7, wolf from
@@ -17,7 +17,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version is 0.4.0', VERSION === '0.4.0', VERSION);
+check('version is 0.5.0', VERSION === '0.5.0', VERSION);
 check('twelve pastures at M3', LEVELS.length === 12, LEVELS.length);
 check('acts Dawn/High/Dusk, four pastures each',
   JSON.stringify(LEVELS.map((l) => l.act)) === JSON.stringify([

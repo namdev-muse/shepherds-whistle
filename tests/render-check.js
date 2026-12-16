@@ -1,5 +1,5 @@
-// The Shepherd's Whistle v0.4.0 — headless render check: menu
-// renders v0.4.0 over the live pasture, denial names itself, the
+// The Shepherd's Whistle v0.5.0 — headless render check: menu
+// renders v0.5.0 over the live pasture, denial names itself, the
 // solver line wins Pasture 1 through public inputs (compass buttons
 // + arrow keys), alternating spam loses Pasture 2, pause/settings/
 // how screens open, sealed depth chips answer by name, and no
@@ -22,8 +22,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check("title is The Shepherd's Whistle",
     (await page.locator('#screen-menu h1').innerText()).includes('Whistle'));
-  check('hook reports v0.4.0',
-    await page.evaluate(() => window.__shepherd.version) === '0.4.0');
+  check('hook reports v0.5.0',
+    await page.evaluate(() => window.__shepherd.version) === '0.5.0');
   check('twelve pasture cards', await page.locator('.level-card').count() === 12);
   check('three act headings in menu', await page.locator('.act-heading').count() === 3);
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
