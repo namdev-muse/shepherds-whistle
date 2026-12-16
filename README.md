@@ -7,7 +7,7 @@ Stone walls, fences and water troughs hold one sheep back while the
 rest walk on; use them to line the flock up, and pen each sheep at
 the gate of its own scarf colour before dusk.
 
-**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.3.0,
+**Play:** https://namdev-muse.github.io/shepherds-whistle/ *(v0.4.0,
 live on GitHub Pages)*
 
 ![Menu over the dawn pasture](docs/screenshots/menu-1280x720.png)
@@ -34,29 +34,36 @@ live on GitHub Pages)*
   best and rank per pasture are saved. **R** restage, **P** pause,
   **M** mute.
 
-## Pastures (v0.3.0)
+## Pastures (v0.4.0)
 
 Twelve pastures in three acts — Dawn Pastures, High Pasture and
 Dusk Pastures — solver-certified pars in a sawtooth
-(8/11/8/10 · 14/10/12/15 · 11/14/15/18), budgets at par + 3.
+(8/11/8/10 · 14/10/14/16 · 12/15/17/20), budgets at par + 3.
 Heather the plum joins at Pasture 4; the round ends at Home
-Before Dark, the widest field, par 18. The menu groups pasture
+Before Dark, the widest field, par 20. The menu groups pasture
 cards by act with rank stamps and per-act penned counts, and
 winning the last pasture of an act names the act ahead.
 
-## Coming in later pastures
+## The depth systems (bound at v0.4.0)
 
-The depth systems are already defined and unit-tested in the sim,
-sealed behind "?" signpost chips in the UI until they bind:
+- **Sheepdog** (from Pasture 7) — patrols her paw-marked path,
+  one step each whistle. Sheep cannot enter her cell or step
+  beside her; the worn-earth cross is hers. Her presence holds a
+  sheep back while the rest walk on — or pins it in harm's way.
+- **Wolf** (from Pasture 8) — prowls its scent-marked path, one
+  step each whistle. A sheep stepping onto the red-ringed cell
+  bolts back to where it began the whistle. The wolf you see is
+  where it stands for your next whistle, so time your crossings.
+- **Hay & wool** — spare whistles on a win bank as hay in the
+  barn. Spend 2 to call the dog to heel for one whistle, or 3 for
+  one more whistle before dusk, from the signpost chips on the
+  pasture card. Hay spent is spent; restaging does not refund it.
+  Rescues are bought with earlier speed — no pasture needs them.
 
-- **Sheepdog** — patrols the pasture; sheep will not step beside
-  her. Her presence can hold a sheep back, or pin it in harm's way.
-- **Wolf** — patrols the treeline one step per whistle; a sheep
-  that steps onto it bolts back to where it began the whistle.
-- **Hay & wool** — spare whistles on a win bank as hay. Spend 2 to
-  call the dog to heel for one whistle, or 3 for one more whistle
-  before dusk. Rescues are bought with earlier speed; no pasture
-  needs them.
+Every patrol placement is design-searched and ablation-gated in
+tests: removing the dog or the wolf lowers that pasture's par, so
+each system is load-bearing, and no optimal line ever needs a
+wolf-scare.
 
 ## Tech
 

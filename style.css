@@ -120,6 +120,14 @@ body {
   transition: transform 0.12s ease, color 0.12s ease;
 }
 .chip:hover { transform: translateY(-1px); color: var(--cream); }
+.chip-live {
+  border-style: solid; border-color: #e3b94e; color: #ffd98a;
+  background: rgba(90, 63, 20, 0.65); font-weight: bold;
+}
+.chip-wolf-live {
+  border-style: solid; border-color: rgba(176, 58, 42, 0.8); color: #f2b8a8;
+  background: rgba(70, 30, 22, 0.55);
+}
 .hint { margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--cream-dim); font-style: italic; }
 
 /* ---------- compass whistle buttons ---------- */

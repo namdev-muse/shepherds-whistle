@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.3.0 — pure deterministic simulation.
+// The Shepherd's Whistle v0.4.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random in the sim. The exact BFS
 // solver searches over sheep positions (plus dog/wolf patrol phase)
 // by applying applyWhistle itself, so every par is certified by the
@@ -15,8 +15,10 @@
 // nothing. Win: every sheep settled on its matching-colour pen gate
 // within the whistle budget (par + 3).
 //
-// Depth systems, defined + unit-tested here at M1, locked in the UI
-// as "?" signpost chips until M4 binds them into pastures:
+// Depth systems, defined + unit-tested at M1, bound into pastures
+// at M4 (sheepdog from P7, wolf from P8, both in P11-P12; every
+// placement design-searched so removing the system lowers par —
+// ablation gates in smoke tests):
 //  (a) Sheepdog — the dog stands on a patrol cell (ping-pong along
 //      its path, advancing one cell after each paid whistle). Sheep
 //      cannot enter the dog's cell, and will not step onto a cell
@@ -36,7 +38,7 @@
 // or pin it in the wolf's path, waiting out either patrol costs the
 // whistles hay prices, and a dog-call opens a held crossing.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const DIRS = {
   N: { dx: 0, dy: -1, name: 'north' },
@@ -63,16 +65,20 @@ const cell = (x, y) => ({ x, y });
 // numbers below are the certified values, budget = par + 3.
 // Sawtooth: 8 (teach) -> 11 (spike) -> 8 (rest) -> 10 (Heather
 // the plum joins, four sheep) -> 14 (stonewall maze spike) -> 10
-// (trough rest) -> 12 (long traverse) -> 15 (high fold) -> 11
-// (dusk rest) -> 14 (evening troughs) -> 15 (last light) -> 18
-// (home before dark, climax). Acts: Dawn P1-4, High Pasture
-// P5-8, Dusk P9-12. M2/M3 layouts design-searched against the
-// solver: blockers load-bearing in the optimal line (bare-board
-// par is lower), >=3 whistle directions, random bot 0/2000+,
-// degenerate bots fail. Lines: P4 NEESEEEENE, P5 EENESENEEEESSE,
-// P6 NEENEEEESE, P7 EENEENEESEEE, P8 EENNESEEEESESSE,
-// P9 EENEENEESSE, P10 EEENESEEEENNEN, P11 EESSEENNENEEESS,
-// P12 NNESENNESEEEEEESSE.
+// (trough rest) -> 14 (long traverse, sheepdog joins) -> 16 (high
+// fold, wolf joins) -> 12 (dusk rest, dog) -> 15 (evening
+// troughs, wolf) -> 17 (last light, dog + wolf) -> 20 (home
+// before dark, dog + wolf climax). Acts: Dawn P1-4, High Pasture
+// P5-8, Dusk P9-12. Layouts design-searched against the solver:
+// blockers load-bearing in the optimal line, >=3 whistle
+// directions, random bot 0/2000+, degenerate bots fail. M4 patrol
+// placements searched the same way: removing the dog or wolf
+// lowers par on every system pasture (ablation), the optimal line
+// never needs a wolf-scare, and the dog's pressure holds sheep on
+// the optimal line. Lines: P4 NEESEEEENE, P5 EENESENEEEESSE,
+// P6 NEENEEEESE, P7 EESEENEEEENNEE, P8 EENNESSEESSEENEE,
+// P9 ENEENNENEESE, P10 EEEENESEEENENNE, P11 SEENNSSEEENNEEESS,
+// P12 SENNENENENSEEEEESSSE.
 export const LEVELS = [
   {
     id: 1, name: 'First Light Meadow', act: 'Dawn Pastures',
@@ -136,63 +142,75 @@ export const LEVELS = [
   },
   {
     id: 7, name: 'The Long Traverse', act: 'High Pasture',
-    w: 9, h: 6, par: 12, budget: 15,
+    w: 9, h: 6, par: 14, budget: 17,
+    systems: { dog: { path: [cell(4, 3), cell(5, 3), cell(6, 3), cell(7, 3)] } },
     sheep: [sheep('rust', 0, 3), sheep('slate', 2, 1), sheep('mustard', 1, 4), sheep('plum', 2, 2)],
     pens: [pen('rust', 8, 3), pen('slate', 8, 0), pen('mustard', 8, 4), pen('plum', 8, 1)],
     walls: [cell(4, 5), cell(1, 2)],
     fences: [cell(5, 1), cell(3, 3)],
     troughs: [cell(2, 5), cell(6, 2)],
-    hint: 'The high pasture stretches wide. Fences and troughs hold one sheep while the rest traverse — sort the rows early, then run east in one clean line.',
+    hint: 'The sheepdog joins the round: she patrols her paw-marked path and sheep will not step beside her — her worn-earth cross holds a sheep while the rest walk on. Call her to heel for 2 hay if she pins the wrong sheep.',
   },
   {
     id: 8, name: 'The High Fold', act: 'High Pasture',
-    w: 9, h: 7, par: 15, budget: 18,
+    w: 9, h: 7, par: 16, budget: 19,
+    systems: { wolf: { path: [cell(4, 2), cell(5, 2), cell(6, 2), cell(7, 2)] } },
     sheep: [sheep('rust', 0, 4), sheep('slate', 1, 5), sheep('mustard', 2, 1), sheep('plum', 0, 0)],
     pens: [pen('rust', 8, 3), pen('slate', 8, 4), pen('mustard', 8, 5), pen('plum', 8, 1)],
     walls: [cell(1, 1), cell(3, 6)],
     fences: [cell(4, 1), cell(3, 1)],
     troughs: [cell(3, 4), cell(3, 5), cell(6, 4)],
-    hint: 'Walls and fences crowd the fold. Heather and Clover start high, Bramble and Mist low — cross the flock over itself without wasting a whistle.',
+    hint: 'A wolf prowls the fold, one step along its scent marks each whistle. A sheep stepping onto the red-ringed cell bolts back — the wolf you see is where it stands for your next whistle, so time the crossing.',
   },
   {
     id: 9, name: 'Dusk Comes Early', act: 'Dusk Pastures',
-    w: 8, h: 6, par: 11, budget: 14,
+    w: 8, h: 6, par: 12, budget: 15,
+    systems: { dog: { path: [cell(5, 3), cell(6, 3), cell(7, 3)] } },
     sheep: [sheep('rust', 2, 2), sheep('slate', 1, 3), sheep('mustard', 0, 0), sheep('plum', 2, 4)],
     pens: [pen('rust', 7, 0), pen('slate', 7, 2), pen('mustard', 7, 1), pen('plum', 7, 4)],
     walls: [cell(3, 5)],
     fences: [cell(3, 3), cell(3, 1)],
     troughs: [cell(5, 2)],
-    hint: 'The light is going. A shorter field to rest in: two fences split the flock — let them hold Mist and Heather while Bramble and Clover climb.',
+    hint: 'The light is going, and the dog guards the gates. Let her cross hold one sheep while the fences hold another — rest, but keep the flock in order.',
   },
   {
     id: 10, name: 'The Evening Troughs', act: 'Dusk Pastures',
-    w: 9, h: 7, par: 14, budget: 17,
+    w: 9, h: 7, par: 15, budget: 18,
+    systems: { wolf: { path: [cell(4, 2), cell(5, 2), cell(6, 2), cell(7, 2)] } },
     sheep: [sheep('rust', 1, 6), sheep('slate', 0, 6), sheep('mustard', 2, 3), sheep('plum', 1, 2)],
     pens: [pen('rust', 8, 6), pen('slate', 8, 3), pen('mustard', 8, 0), pen('plum', 8, 1)],
     walls: [cell(6, 1)],
     fences: [cell(7, 3)],
     troughs: [cell(3, 3), cell(5, 0), cell(2, 5), cell(4, 5), cell(5, 3)],
-    hint: 'Five troughs glint in the evening. Bramble and Mist start together at the bottom; the water will separate them if you let it.',
+    hint: 'Five troughs glint in the evening and the wolf crosses above them. Let the water separate Bramble and Mist, and cross the scent marks when the ring is elsewhere.',
   },
   {
     id: 11, name: 'Last Light Hollow', act: 'Dusk Pastures',
-    w: 9, h: 7, par: 15, budget: 18,
+    w: 9, h: 7, par: 17, budget: 20,
+    systems: {
+      dog: { path: [cell(1, 3), cell(2, 3)] },
+      wolf: { path: [cell(5, 4), cell(6, 4), cell(7, 4)] },
+    },
     sheep: [sheep('rust', 0, 3), sheep('slate', 2, 4), sheep('mustard', 0, 2), sheep('plum', 2, 0)],
     pens: [pen('rust', 8, 6), pen('slate', 8, 3), pen('mustard', 8, 2), pen('plum', 8, 1)],
     walls: [cell(5, 3), cell(1, 1), cell(7, 6), cell(7, 5)],
     fences: [cell(5, 1), cell(2, 1), cell(5, 0)],
     troughs: [cell(3, 3)],
-    hint: 'Stone walls guard the hollow gates. Clover and Heather pen high, Bramble low — send the flock south first, then bring them home in pieces.',
+    hint: 'Dog and wolf both work the hollow: her cross holds sheep low while the wolf crosses the gate row. Send the flock south first, then bring them home in pieces — hay buys a heel or a whistle.',
   },
   {
     id: 12, name: 'Home Before Dark', act: 'Dusk Pastures',
-    w: 10, h: 7, par: 18, budget: 21,
+    w: 10, h: 7, par: 20, budget: 23,
+    systems: {
+      dog: { path: [cell(4, 4), cell(5, 4)] },
+      wolf: { path: [cell(1, 2), cell(2, 2)] },
+    },
     sheep: [sheep('rust', 1, 0), sheep('slate', 1, 4), sheep('mustard', 2, 5), sheep('plum', 1, 3)],
     pens: [pen('rust', 9, 3), pen('slate', 9, 4), pen('mustard', 9, 6), pen('plum', 9, 0)],
     walls: [cell(4, 1)],
     fences: [cell(5, 5), cell(2, 4), cell(3, 6), cell(2, 3)],
     troughs: [cell(4, 6), cell(2, 0)],
-    hint: 'The last pasture of the round, and the widest. Every fence and trough matters now — pen the whole flock before dark, shepherd.',
+    hint: 'The last pasture of the round, and the widest — dog, wolf, fences and troughs all at once. Pen the whole flock before dark, shepherd.',
   },
 ];
 
@@ -478,6 +496,90 @@ export function solve(level, maxDepth = 40) {
     }
     frontier = next;
     if (frontier.length === 0) return null;
+  }
+  return null;
+}
+
+// A* solver (M4): same rules via applyWhistle, admissible heuristic
+// = sum over directions of the largest net displacement any unsettled
+// sheep still needs that way (one whistle moves every sheep at most
+// one cell, so #E-whistles >= max dx, etc.). Certifies pars on
+// patrol pastures where BFS state (sheep x dog phase x wolf phase)
+// explodes; cross-checked against exact BFS in smoke tests.
+export function solveAStar(level, maxDepth = 60, maxNodes = 400000) {
+  const pens = penMap(level);
+  const penOf = {};
+  for (const p of level.pens) penOf[p.colour] = p;
+  const heuristic = (st) => {
+    let e = 0, w = 0, s = 0, n = 0;
+    for (const sh of st.sheep) {
+      if (sh.settled) continue;
+      const dx = penOf[sh.colour].x - sh.x;
+      const dy = penOf[sh.colour].y - sh.y;
+      if (dx > e) e = dx; if (-dx > w) w = -dx;
+      if (dy > s) s = dy; if (-dy > n) n = -dy;
+    }
+    return e + w + s + n;
+  };
+  const dogP = level.systems && level.systems.dog
+    ? patrolPeriod(level.systems.dog.path) : 1;
+  const wolfP = level.systems && level.systems.wolf
+    ? patrolPeriod(level.systems.wolf.path) : 1;
+  const keyOf = (st) => st.sheep.map((sh) => `${sh.x},${sh.y}${sh.settled ? '!' : ''}`).join('|')
+    + `#${st.dogPhase % dogP},${st.wolfPhase % wolfP},${st.dogHeeled ? 1 : 0}`;
+  const start = createState(level);
+  start.budget = Number.MAX_SAFE_INTEGER;
+  if (start.sheep.every((sh) => sh.settled)) return [];
+  const heap = [{ st: start, line: [], g: 0, f: heuristic(start) }];
+  const bestG = new Map([[keyOf(start), 0]]);
+  const push = (node) => {
+    heap.push(node);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (heap[parent].f <= heap[i].f) break;
+      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  let nodes = 0;
+  while (heap.length) {
+    if (++nodes > maxNodes) return null; // search cap: treat as unsolved
+    const node = pop();
+    if (node.g > (bestG.get(keyOf(node.st)) ?? Infinity)) continue;
+    if (node.g >= maxDepth) continue;
+    for (const dir of DIR_KEYS) {
+      const cand = cloneState(node.st);
+      cand.budget = Number.MAX_SAFE_INTEGER;
+      const r = applyWhistle(level, cand, dir);
+      if (!r.ok) continue;
+      const line = [...node.line, dir];
+      if (cand.sheep.every((sh) => sh.settled)) return line;
+      const g = node.g + 1;
+      const k = keyOf(cand);
+      if (g < (bestG.get(k) ?? Infinity)) {
+        bestG.set(k, g);
+        push({ st: cand, line, g, f: g + heuristic(cand) });
+      }
+    }
   }
   return null;
 }

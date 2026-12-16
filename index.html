@@ -6,7 +6,7 @@
 <title>The Shepherd's Whistle — an alpine flock puzzle</title>
 <meta name="description" content="The Shepherd's Whistle: a 3D alpine pasture puzzle. Whistle north, east, south or west and every sheep steps together. Use stone walls, fences and troughs to line the flock up, and pen each sheep at its matching-colour gate before dusk.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 {
   "imports": {
@@ -76,9 +76,9 @@
         sheep at the gate of its own scarf colour before dusk. Heather the plum joins from the fourth pasture. Twelve pastures make the round — Dawn, High Pasture and Dusk.</p>
       <button id="btn-play" class="btn btn-primary" type="button">Take up the whistle</button>
       <p id="menu-progress" class="menu-progress">Flock book — no sheep penned yet. The pasture is yours.</p>
-      <ul class="menu-systems" aria-label="Systems that stir awake in later pastures">
-        <li><span class="sys-dot sys-dog" aria-hidden="true"></span>Sheepdog<span>later pastures — her presence holds sheep back; call her to heel with hay</span></li>
-        <li><span class="sys-dot sys-wolf" aria-hidden="true"></span>Wolf<span>later pastures — a patrol on the treeline startles sheep back</span></li>
+      <ul class="menu-systems" aria-label="Depth systems of the round">
+        <li><span class="sys-dot sys-dog" aria-hidden="true"></span>Sheepdog<span>from Pasture 7 — sheep will not step beside her; call her to heel for 2 hay</span></li>
+        <li><span class="sys-dot sys-wolf" aria-hidden="true"></span>Wolf<span>from Pasture 8 — its patrol startles sheep back; time your crossings</span></li>
         <li><span class="sys-dot sys-hay" aria-hidden="true"></span>Hay &amp; wool<span>spare whistles bank as hay; spend it on a dog-call or one more whistle</span></li>
       </ul>
       <p id="menu-stats" class="menu-stats">This morning's flock — the pasture waits on your first whistle.</p>
@@ -105,9 +105,9 @@
       <li>Each sheep pens only at the <strong>gate of its own scarf colour</strong>. Whistle it toward a wrong-colour gate and it balks and stays, whistle spent, refusal named. Penned sheep stay penned.</li>
       <li>Sheep block each other too — a sheep whose next cell is still occupied bumps and stays.</li>
       <li>A whistle <strong>no sheep can answer</strong> is refused by name and <strong>costs nothing</strong>. Pen every sheep within the whistle budget; match par for rank S. Run out of whistles and dusk closes the pasture.</li>
-      <li><strong>The sheepdog</strong> (later pastures) patrols the pasture: sheep will not step beside her. Her presence can hold a sheep back — or pin it in harm's way.</li>
-      <li><strong>The wolf</strong> (later pastures) patrols the treeline, one step each whistle. A sheep that steps onto it bolts back to where it began the whistle. The wolf you see is where it stands for your next whistle.</li>
-      <li><strong>Hay &amp; wool:</strong> spare whistles on a win bank as hay. Spend 2 to <strong>call the dog to heel</strong> for one whistle, or 3 for <strong>one more whistle</strong> before dusk. Rescues are bought with earlier speed — no pasture needs them.</li>
+      <li><strong>The sheepdog</strong> (from Pasture 7) patrols her paw-marked path, one step each whistle: sheep cannot enter her cell or step beside her — the worn-earth cross is hers. Her presence can hold a sheep back while the rest walk on, or pin it in harm's way. <strong>Call her to heel</strong> for 2 hay and she holds nobody on your next whistle.</li>
+      <li><strong>The wolf</strong> (from Pasture 8) prowls its scent-marked path, one step each whistle. A sheep that steps onto the red-ringed cell bolts back to where it began the whistle. The wolf you see is where it stands for your next whistle — waiting it out costs whistles, so time the crossing.</li>
+      <li><strong>Hay &amp; wool:</strong> spare whistles on a win bank as hay in the barn. Spend 2 to <strong>call the dog to heel</strong> for one whistle, or 3 for <strong>one more whistle</strong> before dusk, from the signpost chips on the pasture card. Hay spent is spent — restaging does not refund it. Rescues are bought with earlier speed; no pasture needs them.</li>
     </ul>
     <button id="btn-how-back" class="btn btn-primary" type="button">Back to the pasture gate</button>
   </div>
@@ -156,6 +156,6 @@
   </div>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

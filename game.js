@@ -1,11 +1,12 @@
-// The Shepherd's Whistle v0.3.0 — 3D alpine flock puzzle (Three.js
+// The Shepherd's Whistle v0.4.0 — 3D alpine flock puzzle (Three.js
 // 0.160.0 pinned CDN import map, no build step). The sim lives in
 // physics.js (pure, solver-certified); this file owns rendering,
 // input, juice, audio and screens. One readable verb: whistle a
 // direction and every unsettled sheep steps that way together.
 import * as THREE from 'three';
 import {
-  VERSION, LEVELS, FLOCK, DIRS, createState, applyWhistle,
+  VERSION, LEVELS, FLOCK, DIRS, createState, applyWhistle, spendHay,
+  RESCUES, dogCell, wolfCell,
   rankFor, scoreFor, projectedScore, levelById,
 } from './physics.js';
 
@@ -80,6 +81,16 @@ function sfxWin() { [523, 659, 784, 1046].forEach((f, i) =>
   tone({ f0: f, dur: 0.42, type: 'triangle', gain: 0.13, delay: i * 0.13 })); }
 function sfxLose() { [392, 330, 262].forEach((f, i) =>
   tone({ f0: f, dur: 0.5, type: 'triangle', gain: 0.11, delay: i * 0.2 })); }
+function sfxBark() {
+  tone({ f0: 880, f1: 520, dur: 0.11, type: 'square', gain: 0.05 });
+  tone({ f0: 880, f1: 520, dur: 0.11, type: 'square', gain: 0.05, delay: 0.16 });
+}
+function sfxGrowl() {
+  tone({ f0: 130, f1: 85, dur: 0.45, type: 'sawtooth', gain: 0.07 });
+  tone({ f0: 196, f1: 128, dur: 0.45, type: 'sawtooth', gain: 0.035 });
+}
+function sfxHay() { [784, 988].forEach((f, i) =>
+  tone({ f0: f, dur: 0.3, type: 'triangle', gain: 0.1, delay: i * 0.11 })); }
 function sfxBird() {
   if (!save.birds || save.muted || screen !== 'menu' && screen !== 'play') return;
   const base = 2600 + Math.random() * 900;
@@ -175,6 +186,9 @@ function grassTexture() {
 // ---------- world building ----------
 let world = null;      // group for current pasture
 let sheepViews = [];   // {group, head, ring, colour, x, z, yaw, targetYaw}
+let dogView = null;    // sheepdog view + pressure-cross tiles
+let wolfView = null;   // wolf view
+let patrolMarks = [];  // {mesh, kind} paw/scent markers on patrol paths
 let clouds = [];
 let level = LEVELS[0];
 let state = null;
@@ -432,6 +446,86 @@ function makePen(colour) {
   return g;
 }
 
+// Sheepdog: chestnut-and-cream border collie, red neckerchief.
+function makeDog() {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  const coat = new THREE.MeshStandardMaterial({ color: 0x8a6238, roughness: 0.9, flatShading: true });
+  const cream = new THREE.MeshStandardMaterial({ color: 0xf0e2c4, roughness: 0.95, flatShading: true });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), coat);
+  torso.scale.set(1.35, 0.85, 0.8); torso.position.y = 0.44; torso.castShadow = true;
+  body.add(torso);
+  const chest = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), cream);
+  chest.position.set(0.3, 0.38, 0); chest.scale.set(0.9, 1, 0.85);
+  body.add(chest);
+  const head = new THREE.Group(); head.position.set(0.48, 0.62, 0);
+  const skull = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), coat);
+  skull.scale.set(1.15, 0.95, 0.85); skull.castShadow = true; head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 7), cream);
+  muzzle.rotation.z = -Math.PI / 2; muzzle.position.set(0.22, -0.04, 0); head.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), dark);
+  nose.position.set(0.35, -0.02, 0); head.add(nose);
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), dark);
+    ear.position.set(-0.06, 0.2, side * 0.11); ear.rotation.x = side * 0.35; head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x1a120a }));
+    eye.position.set(0.13, 0.05, side * 0.1); head.add(eye);
+  }
+  body.add(head);
+  const kerchief = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.07, 8, 16), MAT.terra);
+  kerchief.position.set(0.36, 0.5, 0); kerchief.rotation.y = Math.PI / 2; body.add(kerchief);
+  for (const [lx, lz] of [[0.26, 0.14], [0.26, -0.14], [-0.28, 0.14], [-0.28, -0.14]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.36, 6), cream);
+    leg.position.set(lx, 0.18, lz); body.add(leg);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 7), coat);
+  tail.position.set(-0.48, 0.55, 0); tail.rotation.z = 2.2; body.add(tail);
+  g.add(body);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.52, 28),
+    new THREE.MeshBasicMaterial({ color: 0x8a6238, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+  return { group: g, body, head, tail, ring, yaw: 0, targetYaw: 0 };
+}
+
+// Wolf: slate-grey, lean, amber eyes — reads as danger at a glance.
+function makeWolf() {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  const coat = new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.95, flatShading: true });
+  const coatDark = new THREE.MeshStandardMaterial({ color: 0x424c55, roughness: 0.95, flatShading: true });
+  const torso = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), coat);
+  torso.scale.set(1.45, 0.9, 0.78); torso.position.y = 0.5; torso.castShadow = true;
+  body.add(torso);
+  const ruff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), coatDark);
+  ruff.position.set(0.34, 0.58, 0); ruff.scale.set(0.9, 1.05, 0.95); body.add(ruff);
+  const head = new THREE.Group(); head.position.set(0.56, 0.66, 0);
+  const skull = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 1), coat);
+  skull.scale.set(1.2, 0.9, 0.8); skull.castShadow = true; head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.34, 7), coatDark);
+  muzzle.rotation.z = -Math.PI / 2; muzzle.position.set(0.26, -0.06, 0); head.add(muzzle);
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 6), coatDark);
+    ear.position.set(-0.07, 0.22, side * 0.11); head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xe8a33d }));
+    eye.position.set(0.14, 0.05, side * 0.1); head.add(eye);
+  }
+  body.add(head);
+  for (const [lx, lz] of [[0.3, 0.15], [0.3, -0.15], [-0.32, 0.15], [-0.32, -0.15]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.44, 6), coatDark);
+    leg.position.set(lx, 0.22, lz); body.add(leg);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 7), coatDark);
+  tail.position.set(-0.55, 0.42, 0); tail.rotation.z = 2.5; body.add(tail);
+  g.add(body);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28),
+    new THREE.MeshBasicMaterial({ color: 0xb03a2a, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+  return { group: g, body, head, tail, ring, yaw: 0, targetYaw: 0 };
+}
+
 const backdrop = buildBackdrop();
 scene.add(backdrop);
 
@@ -500,6 +594,39 @@ function buildPasture(levelDef) {
     view.group.rotation.y = 0;
     world.add(view.group);
     sheepViews.push(view);
+  }
+  // Depth systems bound from the High Pasture on (M4): sheepdog and
+  // wolf patrols, with paw-print / scent markers along their paths
+  // and the dog's pressure cross shown as worn-earth tiles.
+  dogView = null; wolfView = null; patrolMarks = [];
+  const systems = levelDef.systems || {};
+  const markPath = (path, colour) => {
+    for (const c of path) {
+      const p = cellPos(levelDef, c.x, c.y);
+      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14),
+        new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.55 }));
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.set(p.x, 0.02, p.z);
+      world.add(mark); patrolMarks.push(mark);
+    }
+  };
+  if (systems.dog) {
+    markPath(systems.dog.path, 0x8a6238);
+    dogView = makeDog();
+    dogView.cross = [];
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.02, 0.92),
+        new THREE.MeshBasicMaterial({ color: 0xd9a441, transparent: true, opacity: 0.16 }));
+      tile.position.y = 0.015;
+      tile.userData = { dx, dy };
+      world.add(tile); dogView.cross.push(tile);
+    }
+    world.add(dogView.group);
+  }
+  if (systems.wolf) {
+    markPath(systems.wolf.path, 0xb03a2a);
+    wolfView = makeWolf();
+    world.add(wolfView.group);
   }
   scene.add(world);
   boardCenter.set(0, 0, 0);
@@ -630,6 +757,54 @@ function refreshHud() {
       <span class="card-state">${s.settled ? '✓ penned' : ''}</span></div>`;
   }).join('');
   $('hint').textContent = level.hint;
+  refreshChips();
+  syncPatrolViews();
+}
+
+// The signpost chips are live from M4: dog-call and extra-whistle
+// rescues bought with banked hay, wolf chip reports the patrol.
+// Before their pastures they stay sealed "?" chips that explain.
+function refreshChips() {
+  const systems = level.systems || {};
+  const dogChip = $('chip-dog'), wolfChip = $('chip-wolf'), hayChip = $('chip-hay');
+  if (systems.dog) {
+    dogChip.textContent = state.dogHeeled
+      ? 'Sheepdog — at heel for your next whistle'
+      : `Sheepdog — call to heel · ${RESCUES['dog-call'].cost} hay (barn ${state.hay})`;
+    dogChip.classList.toggle('chip-live', !state.dogHeeled && state.hay >= RESCUES['dog-call'].cost);
+    dogChip.classList.remove('chip-sealed');
+  } else {
+    dogChip.textContent = '? Sheepdog';
+    dogChip.classList.add('chip-sealed'); dogChip.classList.remove('chip-live');
+  }
+  if (systems.wolf) {
+    wolfChip.textContent = 'Wolf — patrolling; the ringed cell startles sheep back';
+    wolfChip.classList.add('chip-wolf-live'); wolfChip.classList.remove('chip-sealed');
+  } else {
+    wolfChip.textContent = '? Wolf';
+    wolfChip.classList.add('chip-sealed'); wolfChip.classList.remove('chip-wolf-live');
+  }
+  hayChip.textContent = `Hay ${state.hay} — one more whistle · ${RESCUES['extra-whistle'].cost} hay`;
+  hayChip.classList.toggle('chip-live', state.hay >= RESCUES['extra-whistle'].cost);
+  hayChip.classList.remove('chip-sealed');
+}
+
+function buyRescue(kind) {
+  if (screen !== 'play' || animating || !state) return null;
+  audio();
+  const result = spendHay(level, state, kind);
+  if (!result.ok) {
+    sfxDenied();
+    toast(result.message, 'denial');
+    return result;
+  }
+  // Hay is spent for real: persist now, restage does not refund it.
+  save.hay = state.hay;
+  persist();
+  if (kind === 'dog-call') sfxBark(); else sfxHay();
+  toast(result.events[0].message, 'good');
+  refreshHud();
+  return result;
 }
 
 function refreshMenu() {
@@ -662,7 +837,7 @@ function refreshMenu() {
       <span class="lc-name">Pasture ${l.id} — ${l.name}</span>
       <span class="lc-meta">${locked
         ? 'Locked — pen the previous pasture to open this gate'
-        : `${l.sheep.length} sheep · par ${l.par} · budget ${l.budget}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
+        : `${l.sheep.length} sheep · par ${l.par} · budget ${l.budget}${l.systems && l.systems.dog ? ' · sheepdog' : ''}${l.systems && l.systems.wolf ? ' · wolf' : ''}${best ? ` · best ${best.score} pts in ${best.whistles}` : ''}`}</span>`;
     btn.addEventListener('click', () => { audio(); startLevel(l.id); });
     $('level-cards').appendChild(btn);
   }
@@ -683,6 +858,35 @@ function startLevel(id) {
   introBanner(`Pasture ${level.id} — ${level.name}`);
 }
 
+// Place dog/wolf views on their current patrol cells; the dog's
+// pressure cross follows her (dimmed while she is heeled).
+function syncPatrolViews() {
+  if (!state) return;
+  const dog = dogCell(level, state);
+  if (dogView && dog) {
+    const p = cellPos(level, dog.x, dog.y);
+    dogView.group.position.set(p.x, 0, p.z);
+    for (const tile of dogView.cross) {
+      const cx = dog.x + tile.userData.dx, cy = dog.y + tile.userData.dy;
+      const inBoard = cx >= 0 && cy >= 0 && cx < level.w && cy < level.h;
+      tile.visible = inBoard;
+      if (inBoard) {
+        const tp = cellPos(level, cx, cy);
+        tile.position.set(tp.x, 0.015, tp.z);
+      }
+      tile.material.opacity = state.dogHeeled ? 0.04 : 0.16;
+    }
+    dogView.ring.material.opacity = state.dogHeeled ? 0.35 : 0.95;
+    dogView.body.position.y = state.dogHeeled ? -0.14 : 0; // sitting at heel
+    dogView.body.rotation.z = state.dogHeeled ? 0.35 : 0;
+  }
+  const wolf = wolfCell(level, state);
+  if (wolfView && wolf) {
+    const p = cellPos(level, wolf.x, wolf.y);
+    wolfView.group.position.set(p.x, 0, p.z);
+  }
+}
+
 function syncSheepViews(instant = false) {
   state.sheep.forEach((s, i) => {
     const view = sheepViews[i];
@@ -697,6 +901,8 @@ function whistle(dir) {
   if (screen !== 'play' || animating || !state) return null;
   audio();
   const before = state.sheep.map((s) => ({ x: s.x, y: s.y, settled: s.settled }));
+  const dogBefore = dogCell(level, state);
+  const wolfBefore = wolfCell(level, state);
   const result = applyWhistle(level, state, dir);
   const btn = $('whistle-' + dir.toLowerCase());
   if (btn) { btn.classList.add('pressed'); setTimeout(() => btn.classList.remove('pressed'), 180); }
@@ -725,6 +931,20 @@ function whistle(dir) {
     const held = heldEvents.some((e) => e.colour === s.colour);
     return { view, from, to, held, settledNow: settleEvents.some((e) => e.colour === s.colour) };
   });
+  const dogAfter = dogCell(level, state);
+  const wolfAfter = wolfCell(level, state);
+  const glide = (view, fromCell, toCell) => {
+    if (!view || !fromCell || !toCell) return null;
+    const from = cellPos(level, fromCell.x, fromCell.y);
+    const to = cellPos(level, toCell.x, toCell.y);
+    if (to.x > from.x) view.targetYaw = 0;
+    else if (to.x < from.x) view.targetYaw = Math.PI;
+    else if (to.z > from.z) view.targetYaw = -Math.PI / 2;
+    else if (to.z < from.z) view.targetYaw = Math.PI / 2;
+    return { view, from, to };
+  };
+  const patrolAnims = [glide(dogView, dogBefore, dogAfter),
+    glide(wolfView, wolfBefore, wolfAfter)].filter(Boolean);
   const dur = 430;
   const t0 = performance.now();
   let dustDone = false;
@@ -743,6 +963,11 @@ function whistle(dir) {
         a.view.group.position.x += d.dx * nudge;
         a.view.group.position.z += d.dy * nudge;
       }
+    }
+    for (const a of patrolAnims) {
+      a.view.group.position.lerpVectors(a.from, a.to, ease);
+      a.view.group.position.y = a.from.distanceTo(a.to) > 0.01
+        ? Math.sin(k * Math.PI) * 0.1 : 0;
     }
     if (k > 0.55 && !dustDone) {
       dustDone = true;
@@ -770,8 +995,23 @@ function whistle(dir) {
       shakeTrauma = Math.min(1, shakeTrauma + 0.22);
       toast(settleEvents[0].message, 'good');
     } else if (heldEvents.length) {
-      sfxThud();
-      toast(heldEvents[0].message, '');
+      const scare = heldEvents.find((e) => e.type === 'wolf-scare');
+      const dogHeld = heldEvents.find((e) =>
+        e.type === 'dog-block' || e.type === 'dog-pressure');
+      if (scare) {
+        sfxGrowl(); sfxBaa();
+        const p = cellPos(level, scare.to.x, scare.to.y);
+        burst(p.clone().setY(0.5), 0x5b6670, 16, 1.8);
+        popAt(p.clone().setY(1.1), 'The wolf!');
+        shakeTrauma = Math.min(1, shakeTrauma + 0.3);
+        toast(scare.message, 'denial');
+      } else if (dogHeld) {
+        sfxBark();
+        toast(dogHeld.message, '');
+      } else {
+        sfxThud();
+        toast(heldEvents[0].message, '');
+      }
     }
     if (state.status === 'won') setTimeout(onWin, 950);
     else if (state.status === 'lost') setTimeout(onLose, 950);
@@ -884,13 +1124,21 @@ $('btn-menu-complete').addEventListener('click', goMenu);
 $('btn-retry').addEventListener('click', () => startLevel(level.id));
 $('btn-menu-gameover').addEventListener('click', goMenu);
 
-// Sealed depth chips: named explanations, never dead buttons.
-$('chip-dog').addEventListener('click', () =>
-  toast('? Sheepdog — sealed for now. In later pastures she patrols the field and sheep will not step beside her.', ''));
-$('chip-wolf').addEventListener('click', () =>
-  toast('? Wolf — sealed for now. In later pastures it patrols the treeline and startles sheep back.', ''));
-$('chip-hay').addEventListener('click', () =>
-  toast(`? Hay & wool — spare whistles bank as hay (barn: ${save.hay}). Later: 2 hay calls the dog to heel, 3 buys one more whistle.`, ''));
+// Signpost chips: live rescues where the systems are bound, named
+// explanations before that — never dead buttons.
+$('chip-dog').addEventListener('click', () => {
+  if (level.systems && level.systems.dog) buyRescue('dog-call');
+  else toast('? Sheepdog — she joins from The Long Traverse (Pasture 7): she patrols the field and sheep will not step beside her. Call her to heel for 2 hay.', '');
+});
+$('chip-wolf').addEventListener('click', () => {
+  if (level.systems && level.systems.wolf) {
+    const w = wolfCell(level, state);
+    toast(`The wolf stands on the red-ringed cell and steps along its scent marks each whistle. A sheep stepping onto it bolts back — time your crossing, shepherd.`, '');
+  } else {
+    toast('? Wolf — it prowls from The High Fold (Pasture 8): a patrol on the treeline, one step each whistle, startling sheep back.', '');
+  }
+});
+$('chip-hay').addEventListener('click', () => buyRescue('extra-whistle'));
 
 // Settings wiring.
 $('set-volume').value = save.volume;
@@ -944,6 +1192,17 @@ function loop(now) {
     while (diff < -Math.PI) diff += Math.PI * 2;
     v.group.rotation.y += diff * Math.min(1, dt * 9);
   });
+  // Dog tail wags, wolf prowls low; both ease toward patrol facing.
+  for (const [view, wag] of [[dogView, 0.012], [wolfView, 0.004]]) {
+    if (!view) continue;
+    view.tail.rotation.y = Math.sin(now * wag) * 0.5;
+    view.head.rotation.z = Math.sin(now * 0.0016) * 0.08;
+    let diff = view.targetYaw - view.group.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    view.group.rotation.y += diff * Math.min(1, dt * 7);
+  }
+  if (wolfView) wolfView.ring.material.opacity = 0.7 + Math.sin(now * 0.005) * 0.3;
   updateParticles(dt);
   renderer.render(scene, camera);
 }
@@ -966,5 +1225,6 @@ window.__shepherd = {
   level: () => level && level.id,
   startLevel: (id) => startLevel(id),
   whistle: (dir) => whistle(dir),
+  buyRescue: (kind) => buyRescue(kind),
   animating: () => animating,
 };
