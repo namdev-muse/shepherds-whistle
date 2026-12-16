@@ -1,5 +1,27 @@
 # Devlog — The Shepherd's Whistle
 
+## v0.2.0 — M2 more pastures, teach → test (2026-12-17)
+
+The round grows to six pastures and the flock to four: Heather the
+plum joins in Pasture 4 (Heather Joins the Flock, par 10), the
+stonewall maze spikes at Pasture 5 (The Stonewall Maze, par 14,
+first High Pasture field, 9×6 with walls/fences/troughs crossing),
+and Pasture 6 rests among the troughs (Troughs at Rest, par 10).
+Sawtooth across the round: 8/11/8/10/14/10, budgets par + 3.
+
+Layouts were design-searched against the solver (A* over the same
+rules for search speed, exact BFS `solve()` certifies the shipped
+pars in smoke tests): every optimal line uses ≥3 whistle
+directions, blockers are load-bearing (removing them lowers par),
+random bots win 0/2000 per new pasture in design search (0/500
+asserted in bot tests), and same-direction / alternating-pair /
+no-input bots fail everywhere. Menu pasture cards compacted so all
+six fit the showpiece menu, and cards now name their act (Dawn
+Pastures / High Pasture) so progression reads on the menu.
+
+Depth systems (sheepdog, wolf, hay) stay sealed behind "?" chips
+until M4 binds them; M3 grows the round to 12 pastures in acts.
+
 ## v0.1.0 — M1 core (2026-12-16, built locally; deploy at first milestone run)
 
 Game #49 of the rolling sprint cadence (third 3D game of the loop;
