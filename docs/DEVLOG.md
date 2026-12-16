@@ -1,5 +1,24 @@
 # Devlog — The Shepherd's Whistle
 
+## v0.3.0 — M3 full round structure (2026-12-17)
+
+The round is complete: twelve pastures in three acts (Dawn
+Pastures P1–4, High Pasture P5–8, Dusk Pastures P9–12).
+New fields: The Long Traverse (par 12), The High Fold (15),
+Dusk Comes Early (11, the dusk rest), The Evening Troughs (14),
+Last Light Hollow (15) and Home Before Dark (18, 10×7 climax).
+Full sawtooth 8/11/8/10/14/10/12/15/11/14/15/18, budgets par+3.
+
+Layouts design-searched as in M2 (fast A* over the same rules,
+exact BFS `solve()` certifies shipped pars in smoke): blockers
+load-bearing (bare-board par lower), ≥3 directions in every
+optimal line, random bot 0/3000 in search, degenerate bots fail.
+Menu now groups cards under carved act headings with per-act
+penned counts in a scrollable signpost column; winning an act's
+last pasture names the act ahead, and Home Before Dark closes
+the round by name. Depth systems stay sealed until M4 binds
+the sheepdog, wolf and hay into the late pastures.
+
 ## v0.2.0 — M2 more pastures, teach → test (2026-12-17)
 
 The round grows to six pastures and the flock to four: Heather the
