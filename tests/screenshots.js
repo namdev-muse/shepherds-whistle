@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.5.0 — screenshot capture for eye
+// The Shepherd's Whistle v1.0.0 — screenshot capture for eye
 // inspection + README: menu and gameplay at 1280x720, 2560x1080
 // and 1080x2340 portrait, plus each pasture, denial, complete and
 // gameover states, and a motion sequence (hop mid-flight, settle).
