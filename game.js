@@ -1,4 +1,4 @@
-// The Shepherd's Whistle v0.5.0 — 3D alpine flock puzzle (Three.js
+// The Shepherd's Whistle v1.0.0 — 3D alpine flock puzzle (Three.js
 // 0.160.0 pinned CDN import map, no build step). The sim lives in
 // physics.js (pure, solver-certified); this file owns rendering,
 // input, juice, audio and screens. One readable verb: whistle a
