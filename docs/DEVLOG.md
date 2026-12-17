@@ -131,3 +131,18 @@ art direction 3, hero 3, obstacles/enemies 3, rewards 2, world 3,
 materials 2, lighting 3, VFX/motion 2, UI/HUD 3, performance 2 —
 average 2.6, no category below 2. Motion sequence: hop mid-flight,
 settle flourish, dusk hop (docs/screenshots/motion-*.png).
+
+## v1.0.0 — release
+
+Twelve pastures, three acts, one whistle. The full round: Dawn
+teaches whistle-together and the fence hold, High Pasture binds
+the sheepdog and the wolf, Dusk runs both patrols at once while
+hay banked from fast wins buys dog-calls and extra whistles.
+Solver-certified pars in a sawtooth, degenerate bots (random,
+same-direction, alternating-pair, no-input) fail every pasture,
+and removing either patrol lowers par wherever it appears — the
+depth systems are load-bearing, not decoration. The day itself
+grades dawn gold to dusk amber over a live menu pasture.
+Visual scorecard 2.6 average, no category below 2; final live
+playthrough FUN GO. Release-only bump from the playtested v0.5.0
+build — no gameplay, feel or UI changes.
